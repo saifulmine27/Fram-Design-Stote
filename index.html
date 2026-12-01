@@ -262,6 +262,8 @@ h3:first-child { margin-top: 0; }
 }
 .th:hover { transform: translateY(-2px); box-shadow: var(--sh); border-color: var(--acc); }
 .th * { position: absolute; pointer-events: none; white-space: pre-wrap; }
+.template-fav{position:absolute!important;z-index:4;right:7px;top:7px;width:29px;height:29px;display:grid;place-items:center;border:1px solid #ffffffaa;border-radius:50%;background:#ffffffdf;color:#52636b;box-shadow:0 2px 8px #0002;font-size:17px;cursor:pointer;pointer-events:auto!important;line-height:1}
+.template-fav.on{color:#e04467}.template-fav:hover{transform:scale(1.08)}
 .stk-card {
   position: relative;
   border-radius: 8px;
@@ -691,6 +693,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); }
 #hdisc .th { break-inside: avoid; margin-bottom: 16px; display: block; position: relative; }
 #hdisc .th:hover { transform: translateY(-3px); }
 #pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; align-items: start; margin-top: 14px; }
+.project-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.project-head h2{margin:0}.project-tools,.project-actions{display:flex;align-items:center;gap:6px}.project-tools select,.project-meta select{max-width:150px;min-width:0;font-size:11px}.project-meta{display:grid;gap:3px;min-width:0}.project-meta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.project-actions button{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:10px;font-weight:700;cursor:pointer}
 .pj { cursor: pointer; }
 .pj .th { display: block; }
 .pm { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
@@ -975,7 +978,9 @@ body.pages-hidden #view{padding-bottom:20px}
 .chip:nth-of-type(1) i{background:#087b5a!important}.chip:nth-of-type(2) i{background:#35c79a!important}.chip:nth-of-type(3) i{background:#79dfbb!important}
 .hc:nth-child(4n+1){background:linear-gradient(135deg,#effaf4,#d9f1e5)!important}.hc:nth-child(4n+2){background:linear-gradient(135deg,#e5f8ef,#c9ecdc)!important}.hc:nth-child(4n+3){background:linear-gradient(135deg,#e8f8f2,#c9f0e2)!important}.hc:nth-child(4n){background:linear-gradient(135deg,#dff5e9,#bce9d4)!important}
 #hnav .rb.mk{color:#fff;font-weight:800;animation:glow 2.6s ease-in-out infinite}
-</style>
+</style><script>
+(()=>{let reported=false;function reveal(message){const splash=document.getElementById('splash'),loader=document.getElementById('loader');if(splash){splash.classList.add('out');setTimeout(()=>splash.remove(),500)}if(loader)loader.classList.remove('on');if(reported||!message)return;reported=true;const box=document.createElement('div');box.setAttribute('role','alert');box.style.cssText='position:fixed;z-index:10000;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(680px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:#7f1d1d;color:white;font:13px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px #0004';box.textContent='Frame Studio startup error: '+String(message).slice(0,260);document.body.appendChild(box);setTimeout(()=>box.remove(),15000)}window.addEventListener('error',e=>{if(e.message)reveal(e.message)});window.addEventListener('unhandledrejection',e=>reveal(e.reason&&e.reason.message||e.reason||'Unexpected startup error'));document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{if(!window.__frameStudioBooted)reveal('Studio initialization did not finish. Reload the page; if this repeats, send the error shown here.')},7000),{once:true});})();
+</script>
 </head>
 <body>
 <div id='topbar'><b></b></div>
@@ -995,6 +1000,10 @@ body.pages-hidden #view{padding-bottom:20px}
   <button class="btn" data-act="fit">Fit</button>
   <button class="btn" data-act="z100">100%</button>
   <button class="btn" data-act="grid">Grid</button>
+  <button class="btn" data-act="history" title="View recent editing versions">History</button>
+  <button class="btn" data-act="share" title="Share or export a portable design">Share</button>
+  <button class="btn" data-act="import-design" title="Open a shared Frame design file">Import</button>
+  <input id="designImportFile" type="file" accept="application/json,.json" hidden>
   <button class="btn" data-act="keys">Shortcuts</button>
   <div class="theme-pair" role="group" aria-label="Color theme"><button class="theme-icon-btn" type="button" data-act="theme-light" title="Light theme" aria-label="Light theme"><i class="fa-solid fa-sun" aria-hidden="true"></i></button><button class="theme-icon-btn" type="button" data-act="theme-dark" title="Dark theme" aria-label="Dark theme"><i class="fa-solid fa-moon" aria-hidden="true"></i></button></div>
   <button class="btn pri" data-act="export">Export PNG</button>
@@ -1111,6 +1120,7 @@ body.pages-hidden #view{padding-bottom:20px}
           <option value="png">PNG</option>
           <option value="jpeg">JPG</option>
           <option value="webp">WEBP</option>
+          <option value="pdf">PDF</option>
         </select></label>
         <label class="export-field">Scale<select id="xs">
           <option value="1">100% · 1×</option>
@@ -1123,7 +1133,7 @@ body.pages-hidden #view{padding-bottom:20px}
       <button class="btn" data-act="export">Refresh preview</button>
     </div>
     <div class="export-actions">
-      <button class="btn pri" data-act="dl">Download image</button>
+      <button class="btn pri" id="downloadButton" data-act="dl">Download image</button>
       <button class="btn" data-act="close">Close</button>
     </div>
   </div>
@@ -1374,11 +1384,19 @@ function snap() {
   hist.push(j);
   if (hist.length > 80) hist.shift();
   fut = [];
+  persistVersionHistory();
 }
+function versionHistoryKey(id=curP){return `frame-versions-${id||'current'}`}
+function persistVersionHistory(){
+  let list=hist.slice(-12);while(list.length&&list.reduce((n,j)=>n+j.length,0)>900000)list.shift();
+  try{localStorage.setItem(versionHistoryKey(),JSON.stringify(list));}catch(e){}
+}
+function loadVersionHistory(id=curP){try{const v=JSON.parse(localStorage.getItem(versionHistoryKey(id))||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(-12):[]}catch(e){return []}}
 function undo() {
   if (!hist.length) return;
   fut.push(snapJ());
   S = JSON.parse(hist.pop());
+  persistVersionHistory();
   sel = null;
   render();
   props();
@@ -1387,15 +1405,28 @@ function undo() {
 function redo() {
   if (!fut.length) return;
   hist.push(snapJ());
+  persistVersionHistory();
   S = JSON.parse(fut.pop());
   sel = null;
   render();
   props();
   save();
 }
+function showVersionHistory(){
+  let box=$('#version-history');
+  if(!box){box=document.createElement('div');box.id='version-history';box.style.cssText='position:fixed;inset:0;z-index:160;background:#07182099;display:grid;place-items:center;padding:18px';document.body.appendChild(box);}
+  const versions=[...hist].reverse();
+  box.innerHTML=`<section style="width:min(460px,96vw);max-height:80vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--sh)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="margin:0;font-size:18px">Recent versions</h2><p style="margin:5px 0 12px;color:var(--mute);font-size:11px">Auto-saved versions are kept on this device for the current project.</p></div><button class="btn" data-act="close-history">✕</button></div>${versions.length?versions.map((_,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)"><span style="font-size:12px">Previous version ${versions.length-i}</span><button class="btn" data-act="restore-version" data-version="${i}">Restore</button></div>`).join(''):'<p style="color:var(--mute);padding:12px 0">Your edit history will appear here as you work.</p>'}</section>`;
+}
+function restoreVersion(i){const versions=[...hist].reverse(),doc=versions[i];if(!doc)return;const current=snapJ();S=JSON.parse(doc);hist=versions.slice(i+1).reverse();fut=[current];persistVersionHistory();sel=null;ms.clear();render();props();save();$('#version-history')?.remove();showToast('Previous design version restored.');}
 function setSaveState(label, state='saved') {
   const el = $('#save-state'); if (!el) return;
   el.textContent = label; el.dataset.state = state;
+}
+let studioToastTimer;
+function showToast(message){
+  let el=$('#studioToast');if(!el){el=document.createElement('div');el.id='studioToast';el.setAttribute('role','status');el.style.cssText='position:fixed;z-index:220;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;pointer-events:none;max-width:min(520px,calc(100vw - 32px));padding:10px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:var(--sh);font:600 12px/1.45 "Plus Jakarta Sans",sans-serif;text-align:center;transition:opacity .18s,transform .18s';document.body.appendChild(el);}
+  el.textContent=String(message||'');el.style.opacity='1';el.style.transform='translate(-50%,0)';clearTimeout(studioToastTimer);studioToastTimer=setTimeout(()=>{el.style.opacity='0';el.style.transform='translate(-50%,12px)';},3200);
 }
 function save() {
   setSaveState('Saving…','saving');
@@ -1849,6 +1880,9 @@ function props() {
       F('Sepia', inp('sep', e.sep || 0, 'range', 'min="0" max="100"')) +
       F('Hue', inp('hue', e.hue || 0, 'range', 'min="0" max="360"')) +
       fxRow() + cropUI(e) +
+      '<h3>Background remover</h3><p style="color:var(--mute);font-size:10px;margin:0 0 7px">Removes a plain, connected background color. Best for solid-color images.</p>' +
+      F('Color tolerance', inp('bgtol', e.bgtol ?? 42, 'range', 'min="10" max="100"')) +
+      '<div class="row" style="margin-top:0"><button class="btn" data-act="bgremove">Remove flat background</button></div>' +
       '<div class="row"><button class="btn" data-act="replace">Replace image</button><button class="btn" data-act="fillc">Fill canvas</button></div>' +
       '<div style="display:flex;gap:6px;margin-top:8px"><input type="url" id="rep-img-url" placeholder="New image link (https://...)" style="flex:1;min-width:0"><button type="button" class="btn" data-act="replace-url" style="flex:none">Set link</button></div>';
   }
@@ -2718,6 +2752,11 @@ const NEW_EDITORIAL_CATS = NEW_EDITORIAL_SERIES.map(([name,headline,sub,badge,fo
 
 CATS.push(...PHOTO_CATS, ...SIGNATURE_PHOTO_PRESETS, ...MODERN_CATS, ...NEW_EDITORIAL_CATS);
 
+// Admin customization layer removed; use the built-in Frame Studio content.
+const ADMIN_DATA={cats:{},addedCats:[],designs:{},site:{},homeCards:null,sectionVisibility:{},hiddenDesigns:[]};
+function isAdminDesignHidden(){return false;}
+
+
 const NEW_EDITORIAL_IMAGE_COUNT=NEW_EDITORIAL_CATS.length*15;
 let NEW_EDITORIAL_PHOTO_IDS=[];
 
@@ -3121,7 +3160,9 @@ function gen5(ci, i) {
   return { w, h, bg: P[0], els };
 }
 
-function thumb(D, ci, i) {
+function templateFavList(){try{return JSON.parse(localStorage.getItem('frame-template-favorites')||'[]')}catch(e){return []}}
+function templateFavKey(ci,i){return `${ci}:${i}`}
+function thumb(D, ci, i, showFav=true) {
   const d = document.createElement('div');
   d.className = 'th';
   d.dataset.act = 'gen';
@@ -3139,8 +3180,10 @@ function thumb(D, ci, i) {
     c.style.filter = '';
     d.appendChild(c);
   });
+  if(showFav){const active=templateFavList().includes(templateFavKey(ci,i)),button=document.createElement('button');button.type='button';button.className='template-fav'+(active?' on':'');button.textContent=active?'♥':'♡';button.title=active?'Remove from favorites':'Save to favorites';button.setAttribute('aria-label',button.title);d.appendChild(button);}
   return d;
 }
+document.addEventListener('click',ev=>{const button=ev.target.closest('.template-fav');if(!button)return;ev.preventDefault();ev.stopImmediatePropagation();const card=button.closest('.th'),key=templateFavKey(+card.dataset.c,+card.dataset.i),list=templateFavList(),at=list.indexOf(key);if(at>=0)list.splice(at,1);else list.unshift(key);try{localStorage.setItem('frame-template-favorites',JSON.stringify(list));}catch(e){}button.classList.toggle('on',at<0);button.textContent=at<0?'♥':'♡';button.title=at<0?'Remove from favorites':'Save to favorites';button.setAttribute('aria-label',button.title);});
 function showCat(ci) {
   ci = Math.max(0, Math.min(GROUPS.length - 2, +ci || 0));
   const g = $('#tgrid');
@@ -3194,6 +3237,7 @@ const CAT_MATCH_ORDER = [
 ];
 const CAT_RULE_MAP = new Map(CAT_RULES);
 function catGroup(c) {
+  const ci=CATS.indexOf(c),override=ADMIN_DATA.cats?.[ci]?.group;if(override)return override;
   const name=String(c?.[0]||'');
   if (/photograph|photo/i.test(name) && /portfolio|journal|editorial/i.test(name)) return 'Photo Collage & Editorial';
   for (const g of CAT_MATCH_ORDER) { const re=CAT_RULE_MAP.get(g); if(re?.test(name)) return g; }
@@ -3301,11 +3345,33 @@ function lg(x, w, h, deg, a, b) {
 }
 
 function dl() {
+  if($('#xf').value==='pdf'){
+    const w=window.open('','_blank');if(!w){showToast('Allow pop-ups to print or save this design as a PDF.');return;}
+    const src=$('#out').src,title='Frame design';w.document.open();w.document.write(`<!doctype html><html><head><title>${title}</title><style>@page{size:${S.w}px ${S.h}px;margin:0}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#fff}img{display:block;width:100vw;height:100vh;object-fit:contain}@media screen{body{display:grid;place-items:center;background:#e8edf0}img{width:min(90vw,1100px);height:min(90vh,800px);object-fit:contain}}</style></head><body><img src="${src}" alt="Frame design"><script>addEventListener('load',()=>setTimeout(()=>print(),350))<\/script></body></html>`);w.document.close();return;
+  }
   const a = document.createElement('a');
   a.href = $('#out').src;
   a.download = 'frame-design.' + ($('#xf').value === 'jpeg' ? 'jpg' : $('#xf').value);
   a.click();
 }
+async function shareCurrentDesign(){
+  const json=JSON.stringify(S),name=(S.els.find(e=>e.type==='text')?.text||'Frame design').replace(/\s+/g,' ').slice(0,48);
+  if(location.protocol==='file:'){
+    const blob=new Blob([json],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='frame-design.frame.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    showToast('Saved a portable design file. Open it with Import; a public link needs the studio hosted on a website.');return;
+  }
+  if(new Blob([json]).size>450000){showToast('This design is too large for a link. Reduce or remove embedded images, then try again.');return;}
+  let token;try{token=btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}catch(e){showToast('Could not prepare this design for sharing.');return;}
+  const url=`${location.href.split('#')[0]}#design=${token}`;
+  try{if(navigator.share){await navigator.share({title:name,text:'Open this editable design in Frame Studio',url});return;}await navigator.clipboard.writeText(url);showToast('Editable design link copied.');}
+  catch(e){try{prompt('Copy this editable design link:',url);}catch(_){} }
+}
+$('#designImportFile').addEventListener('change',async ev=>{
+  const file=ev.target.files?.[0];if(!file)return;
+  try{const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.els)||!Number.isFinite(+d.w)||!Number.isFinite(+d.h))throw new Error('invalid');snap();S=d;curP=null;uid=Math.max(0,...S.els.map(e=>e.id||0))+1;sel=null;ms.clear();hist=[];fut=[];render();props();fit();hideHome();save();showToast('Shared design imported and saved.');}
+  catch(e){showToast('That file is not a valid Frame design.');}
+  ev.target.value='';
+});
 
 function syncThemeButtons() {
   const explicit = document.documentElement.dataset.theme;
@@ -3339,6 +3405,11 @@ document.addEventListener('click', ev => {
   }
   else if (a === 'z100') setZ(1);
   else if (a === 'keys') $('#kmodal').classList.toggle('on');
+  else if (a === 'history') showVersionHistory();
+  else if (a === 'close-history') $('#version-history')?.remove();
+  else if (a === 'restore-version') restoreVersion(+b.dataset.version);
+  else if (a === 'share') shareCurrentDesign();
+  else if (a === 'import-design') $('#designImportFile').click();
   else if (a === 'grid') clip.classList.toggle('grid');
   else if (a === 'theme-light' || a === 'theme-dark') {
     document.documentElement.dataset.theme = a === 'theme-dark' ? 'dark' : 'light';
@@ -3346,6 +3417,7 @@ document.addEventListener('click', ev => {
   } else if (a === 'export') exportPNG();
   else if (a === 'dl') dl();
   else if (a === 'close') $('#modal').classList.remove('on');
+  else if (a === 'bgremove') removeFlatImageBackground(e);
   else if (a.startsWith('add-')) {
     const t = a.slice(4);
     if (t.startsWith('frame-')) addFramePreset(t.slice(6));
@@ -3763,6 +3835,22 @@ function loadCanvasImage(src, useCors = true) {
     i.src = src;
   });
 }
+async function removeFlatImageBackground(e){
+  if(!e||e.type!=='img')return;
+  try{
+    const im=await loadCanvasImage(e.src,true);if(!im){showToast('Could not open this image. Try uploading it from your device.');return;}
+    const scale=Math.min(1,2400/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round((im.naturalWidth||im.width)*scale));c.height=Math.max(1,Math.round((im.naturalHeight||im.height)*scale));
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);
+    const image=x.getImageData(0,0,c.width,c.height),px=image.data,w=c.width,h=c.height,n=w*h,tol=Math.max(10,Math.min(100,+e.bgtol||42)),limit=tol*tol*3;
+    let seed=0;while(seed<n&&px[seed*4+3]===0)seed++;if(seed>=n){showToast('This image already has a transparent background.');return;}
+    const ri=seed*4,rr=px[ri],gg=px[ri+1],bb=px[ri+2],seen=new Uint8Array(n),queue=new Uint32Array(n);let head=0,tail=0;
+    const offer=i=>{if(i<0||i>=n||seen[i])return;seen[i]=1;const k=i*4,dr=px[k]-rr,dg=px[k+1]-gg,db=px[k+2]-bb,dist=dr*dr+dg*dg+db*db;if(dist<=limit)queue[tail++]=i;};
+    offer(seed);
+    while(head<tail){const i=queue[head++],k=i*4,dr=px[k]-rr,dg=px[k+1]-gg,db=px[k+2]-bb,dist=Math.sqrt(dr*dr+dg*dg+db*db),feather=tol*.7;px[k+3]=Math.round(px[k+3]*Math.max(0,Math.min(1,(dist-feather)/(tol-feather))));const xx=i%w,yy=(i/w)|0;if(xx)offer(i-1);if(xx+1<w)offer(i+1);if(yy)offer(i-w);if(yy+1<h)offer(i+w);}
+    x.putImageData(image,0,0);const src=c.toDataURL('image/png');snap();e.src=src;render();props();save();showToast(`Removed connected background color from ${tail.toLocaleString()} pixels.`);
+  }catch(err){showToast('Background removal needs a local image or an image that allows canvas editing.');}
+}
 
 async function renderExportCanvas(fmt, sc, useCors) {
   const c = document.createElement('canvas');
@@ -3850,7 +3938,10 @@ function syncExportInfo() {
   $('#exportdims').textContent = `${S.w} × ${S.h} px`;
   $('#exportpixels').textContent = `${Math.round(S.w * scale)} × ${Math.round(S.h * scale)} px`;
   transparent.disabled = format !== 'png';
-  $('#exportnote').textContent = format === 'png'
+  $('#downloadButton').textContent = format==='pdf'?'Print / save as PDF':'Download image';
+  $('#exportnote').textContent = format === 'pdf'
+    ? 'Opens a print-ready page. Choose “Save as PDF” in the browser print dialog.'
+    : format === 'png'
     ? 'Transparent PNG removes the canvas background while keeping your design visible.'
     : 'Transparent backgrounds are available when PNG is selected.';
 }
@@ -3858,7 +3949,7 @@ $('#xf').addEventListener('change', syncExportInfo);
 $('#xs').addEventListener('change', syncExportInfo);
 
 async function exportPNG() {
-  const fmt = $('#xf').value, sc = +$('#xs').value;
+  const fmt = $('#xf').value==='pdf'?'png':$('#xf').value, sc = +$('#xs').value;
   syncExportInfo();
   try {
     await document.fonts.ready;
@@ -3878,11 +3969,14 @@ async function exportPNG() {
 
 /* projects + shortcuts + context menu */
 function projs() { try { return JSON.parse(localStorage.getItem('frame-projects') || '[]'); } catch (e) { return []; } }
+function projectFolders(){try{return JSON.parse(localStorage.getItem('frame-project-folders')||'[]')}catch(e){return []}}
+let projectFolderFilter='*';
 function saveProj() {
   try {
     const L = projs(), t = S.els.find(e => e.type === 'text');
     let p = L.find(x => x.id === curP);
-    if (!p) { p = { id: curP }; L.unshift(p); }
+    if (!p) { p = { id: curP, folder:'Unfiled' }; L.unshift(p); }
+    if(!p.folder)p.folder='Unfiled';
     p.name = t ? t.text.replace(/\n/g, ' ').slice(0, 26) : 'Untitled design';
     p.t = Date.now(); p.doc = snapJ();
     localStorage.setItem('frame-projects', JSON.stringify(L.slice(0, 24)));
@@ -3891,30 +3985,42 @@ function saveProj() {
 }
 function renderProjs() {
   const el = $('#hprojs'); if (!el) return;
-  const L = projs();
-  if (!L.length) { el.style.display = 'none'; return; }
+  const all=projs(),L=all.filter(p=>projectFolderFilter==='*'||(p.folder||'Unfiled')===projectFolderFilter),folders=['Unfiled',...projectFolders().filter(f=>f!=='Unfiled')];
+  if (!all.length) { el.style.display = 'none'; return; }
   el.style.display = '';
-  el.innerHTML = "<h2>Your projects</h2><div id='pgrid'></div>";
+  el.innerHTML = `<div class="project-head"><h2>Your projects</h2><div class="project-tools"><select id="projectFolderFilter" aria-label="Filter projects by folder"><option value="*">All folders</option>${folders.map(f=>`<option value="${esc(f)}" ${projectFolderFilter===f?'selected':''}>${esc(f)}</option>`).join('')}</select><button type="button" class="btn" data-new-folder>+ Folder</button></div></div><div id='pgrid'></div>`;
   const g = $('#pgrid');
   L.forEach(p => {
     let D; try { D = JSON.parse(p.doc); } catch (e) { return; }
     const c = document.createElement('div'); c.className = 'pj'; c.dataset.id = p.id;
-    const t = thumb(D, 0, 0); delete t.dataset.act; c.appendChild(t);
+    const t = thumb(D, 0, 0, false); delete t.dataset.act; c.appendChild(t);
     const m = document.createElement('div'); m.className = 'pm';
-    m.innerHTML = `<div><b>${esc(p.name)}</b><small>${new Date(p.t).toLocaleDateString()}</small></div><button data-del='${p.id}'>Delete</button>`;
+    m.innerHTML = `<div class="project-meta"><b>${esc(p.name)}</b><small>${new Date(p.t).toLocaleDateString()}</small><select data-project-folder="${esc(p.id)}" aria-label="Move ${esc(p.name)} to folder">${folders.map(f=>`<option value="${esc(f)}" ${(p.folder||'Unfiled')===f?'selected':''}>${esc(f)}</option>`).join('')}</select></div><div class="project-actions"><button type="button" data-dup="${esc(p.id)}">Duplicate</button><button type="button" data-del='${esc(p.id)}'>Delete</button></div>`;
     c.appendChild(m); g.appendChild(c);
   });
+  if(!L.length)g.innerHTML='<p style="color:var(--mute)">No projects in this folder yet.</p>';
 }
+document.addEventListener('change',ev=>{
+  if(!ev.target.closest('#hprojs'))return;
+  if(ev.target.id==='projectFolderFilter'){projectFolderFilter=ev.target.value;renderProjs();return;}
+  const id=ev.target.dataset.projectFolder;if(!id)return;const list=projs(),p=list.find(x=>x.id===id);if(p){p.folder=ev.target.value;try{localStorage.setItem('frame-projects',JSON.stringify(list));}catch(e){}renderProjs();}
+});
 function openProj(id) {
   const p = projs().find(x => x.id === id); if (!p) return;
   curP = id; S = JSON.parse(p.doc); uid = Math.max(0, ...S.els.map(e => e.id)) + 1;
-  sel = null; ms.clear(); hist = []; fut = [];
+  sel = null; ms.clear(); hist = loadVersionHistory(id); fut = [];
   render(); props(); hideHome(); fit(); $('#preset').selectedIndex = -1;
 }
 function delProj(id) {
   try { localStorage.setItem('frame-projects', JSON.stringify(projs().filter(p => p.id !== id))); } catch (e) {}
   if (id === curP) curP = null;
   renderProjs();
+}
+function duplicateProject(id){
+  const list=projs(),p=list.find(x=>x.id===id);if(!p)return;
+  const copy={...p,id:`${Date.now()}-${Math.random().toString(36).slice(2,6)}`,name:`${p.name||'Untitled design'} copy`,folder:p.folder||'Unfiled',t:Date.now()};
+  list.unshift(copy);try{localStorage.setItem('frame-projects',JSON.stringify(list.slice(0,24)));}catch(e){showToast('Project storage is full; could not duplicate this design.');return;}
+  openProj(copy.id);renderProjs();showToast('Project duplicated.');
 }
 
 const km = document.createElement('div'); km.id = 'kmodal';
@@ -3960,8 +4066,9 @@ const HC = [
   ['LinkedIn banner', 'LinkedIn<br>Banner'], ['Facebook cover', 'Facebook<br>Cover']
 ].map(([n, l]) => ({ ci: ciOf(n), l })).filter(c => c.ci >= 0);
 HC.push({ webEdit: true, l: 'Web<br>Edit' });
+
 const ALLT = [];
-for (let i = 0; i < 15; i++) for (let ci = 0; ci < CATS.length; ci++) ALLT.push([ci, i]);
+for (let i = 0; i < 15; i++) for (let ci = 0; ci < CATS.length; ci++) if(!isAdminDesignHidden(ci,i)) ALLT.push([ci, i]);
 const DISC = ALLT;
 let curList = ALLT, curTitle = 'Discover Frame', pageN = 50, shown = 0;
 const th2 = (ci, i) => { const t = thumb(gen(ci, i), ci, i); delete t.dataset.act; return t; };
@@ -3969,12 +4076,12 @@ const th2 = (ci, i) => { const t = thumb(gen(ci, i), ci, i); delete t.dataset.ac
 function showHome() { if (typeof closeTP === 'function') closeTP(); HM.style.display = 'flex'; renderProjs(); $('#cmenu').classList.remove('on'); $('#hmain').scrollTop = 0; }
 function hideHome() { HM.style.display = 'none'; if (typeof closeTP === 'function') closeTP(); }
 function openEd(ci, i) {
-  curP = String(Date.now()); snap(); S = gen(ci, i); sel = null;
+  curP = String(Date.now()); hist=[];fut=[]; S = gen(ci, i); sel = null;
   render(); props(); hideHome(); $('#preset').selectedIndex = -1;
   showCat(Math.max(0, GROUPS.indexOf(catGroup(CATS[ci])) - 1)); fit(); save();
 }
 function blank(w, h) {
-  curP = String(Date.now()); snap(); S = { w, h, bg: '#ffffff', els: [] }; sel = null;
+  curP = String(Date.now()); hist=[];fut=[]; S = { w, h, bg: '#ffffff', els: [] }; sel = null;
   render(); props(); hideHome(); fit(); save();
 }
 function openWebEditPage() {
@@ -4090,6 +4197,7 @@ HM.innerHTML = `<div id='hmain'>
   <div class='hlogo' data-h='home'><i><svg viewBox='6.5 6.5 27 27' fill='none' stroke='#fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M11 17v-3a3 3 0 0 1 3-3h3M23 11h3a3 3 0 0 1 3 3v3M29 23v3a3 3 0 0 1-3 3h-3M17 29h-3a3 3 0 0 1-3-3v-3'/><circle cx='20' cy='20' r='3.2' fill='#fff' stroke='none'/></svg></i>Frame</div>
   <button class='rb on' data-h='home'>${ico(IC.home)}Home</button>
   <button class='rb' data-h='tpl'>${ico(IC.tpl)}Templates</button>
+  <button class='rb' data-h='fav'>${ico(IC.tpl)}Favorites</button>
   <button class='rb' data-h='ph'>${ico(IC.ph)}Photos</button>
   <button class='rb' data-h='txt'>${ico(IC.txt)}Text</button>
   <button class='rb' data-h='proj'>${ico(IC.proj)}Projects</button>
@@ -4149,7 +4257,7 @@ $('#hcards').replaceChildren(...HC.map((c, k) => {
 }));
 function groupList(g) {
   const l=[];
-  CATS.forEach((c,ci)=>{ if(catGroup(c)===g) for(let i=0;i<15;i++) l.push([ci,i]); });
+  CATS.forEach((c,ci)=>{ if(catGroup(c)===g) for(let i=0;i<15;i++) if(!isAdminDesignHidden(ci,i))l.push([ci,i]); });
   return l;
 }
 function fitThumb(t, maxH) {
@@ -4157,9 +4265,9 @@ function fitThumb(t, maxH) {
   if (a / b > 1.05) { t.style.width = '90%'; t.style.height = 'auto'; } else { t.style.height = maxH + 'px'; t.style.width = 'auto'; }
 }
 function renderCats() {
-  const cnt = {}; CATS.forEach(c => { const g = catGroup(c); cnt[g] = (cnt[g] || 0) + 1; });
+  const cnt = {}; CATS.forEach((c,i) => { const g = catGroup(c); cnt[g] = (cnt[g] || 0) + 1; });
   $('#hbc').textContent = `${GROUPS.length - 1} categories · ${CATS.length * 15} designs`;
-  $('#hcats').replaceChildren(...GROUPS.slice(1).map(g => {
+  $('#hcats').replaceChildren(...GROUPS.slice(1).filter(g=>groupList(g).length).map(g => {
     const l = groupList(g), b = document.createElement('button');
     b.className = 'cc gc'; b.dataset.g = g;
     b.innerHTML = `<span class='cpv'></span><b>${esc(g)}</b><small>${l.length} templates · ${cnt[g]} types</small>`;
@@ -4270,13 +4378,16 @@ HM.addEventListener('click', ev => {
     });
     return;
   }
+  if(t.closest('[data-new-folder]')){const name=prompt('Name your project folder');if(name&&name.trim()){const folders=projectFolders(),folder=name.trim().slice(0,40);if(!folders.includes(folder))folders.push(folder);try{localStorage.setItem('frame-project-folders',JSON.stringify(folders));}catch(e){}projectFolderFilter=folder;renderProjs();}return;}
   if (t.closest('#hmorebtn')) { pageN += 50; renderDisc(true); return; }
   const gc = t.closest('.gc');
   if (gc) { const g = gc.dataset.g; openTP({ title: g, sub: `${CATS.filter(c => catGroup(c) === g).length} types`, list: groupList(g) }); return; }
   if (t.closest('#hall')) { $('#hbrowse').scrollIntoView({ behavior: 'smooth' }); return; }
   const pj = t.closest('.pj');
   if (pj) {
+    if(t.closest('[data-dup]')){duplicateProject(t.closest('[data-dup]').dataset.dup);return;}
     if (t.closest('[data-del]')) { delProj(t.closest('[data-del]').dataset.del); return; }
+    if(t.closest('[data-project-folder]'))return;
     openProj(pj.dataset.id); return;
   }
   const th = t.closest('.th');
@@ -4298,6 +4409,7 @@ HM.addEventListener('click', ev => {
   if (k === 'create') { $('#cmenu').classList.toggle('on'); return; }
   if (k === 'home') { $('#hmain').scrollTo({ top: 0, behavior: 'smooth' }); setRail('home'); return; }
   if (k === 'tpl') { $('#hbrowse').scrollIntoView({ behavior: 'smooth' }); setRail('tpl'); return; }
+  if (k === 'fav') { const list=templateFavList().map(key=>key.split(':').map(Number)).filter(([ci,i])=>CATS[ci]&&i>=0&&i<15); openTP({title:'Favorite templates',sub:'Your saved designs',list}); setRail('fav'); return; }
   if (k === 'proj') {
     renderProjs();
     const pe = $('#hprojs');
@@ -4321,12 +4433,18 @@ HM.addEventListener('click', ev => {
 })();
 
 /* Boot */
+let sharedDesignLoaded=false;
 try {
   const j = localStorage.getItem('frame-doc');
   if (j) { const d = JSON.parse(j); if (d && d.els) { S = d; uid = Math.max(0, ...S.els.map(e => e.id)) + 1; } }
 } catch (e) {}
+try{
+  const match=location.hash.match(/^#design=([\w-]+)$/);
+  if(match){let token=match[1].replace(/-/g,'+').replace(/_/g,'/');while(token.length%4)token+='=';const d=JSON.parse(decodeURIComponent(escape(atob(token))));if(d&&Array.isArray(d.els)){S=d;uid=Math.max(0,...S.els.map(e=>e.id))+1;curP=null;sharedDesignLoaded=true;}}
+}catch(e){}
 if (!S.els.length) { S = TPL[0][2](); }
-render(); fit(); props(); renderProjs();
+hist=sharedDesignLoaded?[]:loadVersionHistory(curP);
+render(); fit(); props(); renderProjs(); if(sharedDesignLoaded)save(); window.__frameStudioBooted=true;
 $('#sw').insertAdjacentHTML('afterbegin',['#2b6777','#c8d8e4','#ffffff','#f2f2f2','#52ab98'].map(c=>`<button data-act='bg' data-c='${c}' style='background:${c}' aria-label='Brand color ${c}' title='${c}'></button>`).join(''));
 
 /* ===== loading states between pages ===== */
@@ -4648,6 +4766,9 @@ function buildWebEditHtml(galleryOnly) {
   const html = WEB_EDIT_HTML.replace('</head>', (galleryOnly ? galleryStyle : '') + '</head>');
   const bodyEnd = html.toLowerCase().lastIndexOf('</body>');
   return bodyEnd < 0 ? html + bridge : html.slice(0, bodyEnd) + bridge + html.slice(bodyEnd);
-}</script>
+}
+/* Admin panel and admin-only actions removed. */
+
+</script>
 </body>
 </html>
