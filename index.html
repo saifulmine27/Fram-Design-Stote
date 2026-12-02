@@ -1005,6 +1005,7 @@ body.pages-hidden #view{padding-bottom:20px}
   <button class="btn" data-act="import-design" title="Open a shared Frame design file">Import</button>
   <input id="designImportFile" type="file" accept="application/json,.json" hidden>
   <button class="btn" data-act="keys">Shortcuts</button>
+  <button class="btn" id="adopen" type="button" style="display:none" title="Open admin console">Admin</button>
   <div class="theme-pair" role="group" aria-label="Color theme"><button class="theme-icon-btn" type="button" data-act="theme-light" title="Light theme" aria-label="Light theme"><i class="fa-solid fa-sun" aria-hidden="true"></i></button><button class="theme-icon-btn" type="button" data-act="theme-dark" title="Dark theme" aria-label="Dark theme"><i class="fa-solid fa-moon" aria-hidden="true"></i></button></div>
   <button class="btn pri" data-act="export">Export PNG</button>
 </header>
@@ -1139,6 +1140,128 @@ body.pages-hidden #view{padding-bottom:20px}
   </div>
 </div>
 
+<style id="admin-css">
+/* ===== admin console v2 ===== */
+#admin{position:fixed;inset:0;z-index:600;display:none;background:#eef2f4;color:#173f4b;font:13px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);--aside:#0f2b33}
+:root[data-theme=dark] #admin{background:#0b1a20;color:#e6f0f3;--aside:#08141a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #admin{background:#0b1a20;color:#e6f0f3;--aside:#08141a}}
+#admin.on{display:block}
+#admin.gate #ad-app{display:none}
+#admin:not(.gate) #ad-gate{display:none}
+#ad-gate{height:100%;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 480px at 20% 0,color-mix(in srgb,var(--acc) 22%,transparent),transparent),var(--aside)}
+.ad-gcard{width:min(420px,100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.35);display:grid;gap:12px}
+.ad-gcard h2{margin:6px 0 0;font:700 22px 'Space Grotesk',sans-serif}
+.ad-gcard p{margin:0;color:var(--mute)}
+.ad-gcard input{height:44px;font-size:15px}
+.ad-err{min-height:18px;color:#d6336c;font-weight:600}
+.shake{animation:adShake .35s}
+@keyframes adShake{20%,60%{translate:-8px 0}40%,80%{translate:8px 0}}
+#ad-app{height:100%;display:grid;grid-template-columns:260px 1fr}
+.ad-side{background:var(--aside);color:#cfe3e8;display:flex;flex-direction:column;padding:18px 14px;gap:14px;overflow:auto}
+#admin aside.ad-side{border-radius:0;box-shadow:none;border:0}
+.ad-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 10px}
+.ad-brand i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.ad-brand i svg{width:23px;height:23px}.ad-brand.big i{width:46px;height:46px}.ad-brand.big i svg{width:28px;height:28px}
+.ad-brand b{display:block;font:800 17px 'Plus Jakarta Sans',sans-serif;color:#fff}.ad-brand small{color:#8fb1bd;font-weight:600}
+.ad-gcard .ad-brand b{color:var(--ink)}.ad-gcard .ad-brand small{color:var(--mute)}
+#ad-nav{display:grid;gap:3px}
+#ad-nav em{font-style:normal;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#6f949f;font-weight:800;padding:12px 12px 4px}
+#ad-nav button{border:0;background:none;color:#b6d0d8;text-align:left;padding:10px 12px;border-radius:11px;font-weight:700;font-size:13px;cursor:pointer;transition:.15s}
+#ad-nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+#ad-nav button.on{background:var(--acc);color:#fff}
+.ad-foot{margin-top:auto;display:grid;gap:8px}
+.ad-foot button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#e6f0f3;border-radius:12px;padding:10px;font-weight:700;cursor:pointer}
+.ad-foot button:hover{background:rgba(255,255,255,.12)}
+.ad-foot button.hot{background:var(--acc2);border-color:var(--acc2);color:#fff;animation:adPulse 1.6s ease-in-out infinite}
+@keyframes adPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc2) 55%,transparent)}60%{box-shadow:0 0 0 10px transparent}}
+#admin main.ad-main{display:block;grid-template-columns:none;gap:0;padding:28px 32px 70px;margin:0;border:0;box-shadow:none;background:none;overflow:auto}
+#ad-view{max-width:1120px;margin:0 auto}
+#admin h1,#admin h2,#admin h4{text-transform:none;letter-spacing:normal}
+#ad-view h1{margin:0 0 4px;font:700 28px 'Space Grotesk',sans-serif;letter-spacing:-.02em}
+.ad-sub{color:var(--mute);margin:0 0 18px}
+.ad-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.ad-stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:2px}
+.ad-stat b{font:700 28px 'Space Grotesk',sans-serif;color:var(--acc)}.ad-stat span{font-weight:700}.ad-stat small{color:var(--mute)}
+.ad-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;color:var(--ink)}
+.ad-card h3{margin:0 0 10px;font:700 16px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;color:var(--ink)}
+.ad-card.warn{border-color:#f0b429;background:color-mix(in srgb,#f0b429 10%,var(--panel))}
+.ad-ul{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--mute)}
+.ad-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ad-btn,.ad-file{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.ad-btn:hover{border-color:var(--acc);color:var(--acc)}
+.ad-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.ad-btn.pri:hover{color:#fff;filter:brightness(1.08)}
+.ad-btn.danger,.act .danger,.ad-crow .danger,.bt .danger{color:#d6336c}
+.ad-file{position:relative;display:flex;border-style:dashed;padding:18px;justify-content:center}.ad-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ad-note{color:var(--mute);margin:8px 0 0;font-size:12px}
+.ad-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ad-chk{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.ad-count{color:var(--mute);font-weight:600;margin-bottom:8px}
+.ad-bulk{display:none;align-items:center;gap:8px;flex-wrap:wrap;background:var(--accs);border:1px solid var(--acc);border-radius:14px;padding:8px 12px;margin-bottom:10px}
+.ad-bulk.on{display:flex}.ad-bulk b{color:var(--acc);margin-right:6px}
+.ad-list{display:grid;gap:8px}
+.ad-row{display:grid;grid-template-columns:28px 1fr 96px 150px auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;color:var(--ink)}
+.ad-row.g{grid-template-columns:1fr 150px auto}
+.ad-row.off{opacity:.55}
+.ad-row .nm b{display:block}.ad-row .nm small{color:var(--mute)}.ad-row .sz{color:var(--mute);font-weight:600}
+.tags em,.mt em{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accs);color:var(--acc);margin-right:4px}
+.tags em.off,.mt em.off{background:#fde8ef;color:#d6336c}.tags em.new,.mt em.new{background:#dff5ea;color:#1b8a5a}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button,.bt button,.ad-crow button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer}
+.act button:hover,.bt button:hover,.ad-crow button:hover:not(:disabled){border-color:var(--acc)}
+.ad-crow button:disabled{opacity:.35;cursor:default}
+.ad-empty{padding:26px;text-align:center;color:var(--mute)}
+#ad-more{margin:14px 0;text-align:center}
+.ad-dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.ad-d{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px;color:var(--ink)}
+.ad-d.off{opacity:.5}
+.ad-d .pv{display:grid;place-items:center;height:160px;background:var(--field);border-radius:12px;overflow:hidden}
+.ad-d .pv .th{box-shadow:0 6px 14px rgba(20,20,60,.2);border:0;border-radius:4px;pointer-events:none}
+.ad-d .mt{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ad-d .bt{display:flex;gap:6px;flex-wrap:wrap}
+.ad-form{display:grid;gap:12px}.ad-form label{display:grid;gap:5px;font-weight:700}.ad-form label small{color:var(--mute);font-weight:500}
+.ad-form .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ad-form h4{margin:6px 0 0;font:700 14px 'Space Grotesk',sans-serif}
+.ad-form .cp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ad-checks{display:grid;gap:8px}
+.ad-colors{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.ad-colors input[type=color]{width:46px;height:34px;padding:2px;border-radius:8px}
+.ad-crow{display:grid;grid-template-columns:1fr 1.3fr auto auto auto;gap:8px;margin-bottom:8px;align-items:center}
+.ad-crow.f{grid-template-columns:1fr 1.2fr 1fr auto auto}
+#admin textarea{resize:vertical}
+#admin input[type=text],#admin input[type=number],#admin input[type=password],#admin select,#admin textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink)}
+#ad-modal input[type=text],#ad-modal input[type=number],#ad-modal select,#ad-modal textarea,#ad-modal input:not([type]){background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);width:100%}
+#admin input:focus,#admin select:focus,#admin textarea:focus,#ad-modal input:focus,#ad-modal select:focus,#ad-modal textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+#admin .ad-tools select{width:auto;min-width:170px;max-width:320px}
+#admin .ad-tools input[type=text]{width:auto;flex:1 1 220px}
+#admin .ad-bulk select{width:auto}
+#admin .ad-crow input,#admin .ad-crow select{width:100%}
+#admin input[type=checkbox]{width:auto;accent-color:var(--acc)}
+#ad-modal{position:fixed;inset:0;z-index:700;display:none;place-items:center;background:rgba(10,20,30,.55);backdrop-filter:blur(5px);padding:20px}
+#ad-modal.on{display:grid}
+.ad-mbox{background:var(--panel);color:var(--ink);border-radius:20px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35);font:13px/1.45 'Plus Jakarta Sans',system-ui,sans-serif}
+.ad-mbox h2{margin:0 0 12px;font:700 20px 'Space Grotesk',sans-serif;text-transform:none}
+.ad-mbox .ad-form label{display:grid;gap:5px;font-weight:700}
+.ad-mbox .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ad-mbox .cp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ad-toast{position:fixed;left:50%;bottom:28px;translate:-50% 20px;z-index:900;background:#0f2b33;color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;max-width:92vw}
+#ad-toast.on{opacity:1;translate:-50% 0}
+#adbar{position:fixed;left:50%;top:14px;translate:-50% 0;z-index:550;display:none;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--acc);border-radius:16px;padding:8px 12px;box-shadow:0 14px 40px rgba(20,60,70,.28);max-width:96vw}
+#adbar.on{display:flex}#adbar b{color:var(--acc)}#adbar select{width:auto;max-width:210px}
+#adbar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+#adbar button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#adm-pill{position:fixed;left:16px;bottom:16px;z-index:520;display:none;align-items:center;gap:8px;background:#0f2b33;color:#fff;border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700}
+#adm-pill.on{display:flex}
+#adm-pill button{border:0;border-radius:999px;padding:7px 12px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+#adm-pill button.on{background:var(--acc2)}
+.adm-t{display:none!important}
+body.adm-on .th .adm-t{display:flex!important;position:absolute;left:6px;right:6px;bottom:6px;gap:4px;z-index:5;pointer-events:auto!important}
+body.adm-on .th .adm-t button{pointer-events:auto!important;flex:1;border:0;border-radius:8px;padding:5px 0;font:700 11px 'Plus Jakarta Sans',sans-serif;cursor:pointer;background:rgba(15,43,51,.92);color:#fff;position:static}
+body.adm-on .th .adm-t button:last-child{background:rgba(214,51,108,.95)}
+#tpls .tp.fx{background:var(--fg)!important;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.hfoot{text-align:center;color:var(--mute);padding:22px 0 30px;font-size:12px}.hfoot a{color:var(--mute);text-decoration:none;font-weight:700}.hfoot a:hover{color:var(--acc)}
+:root[data-theme=dark] .ad-btn.pri,:root[data-theme=dark] #adbar button.pri{color:#0b1f26}
+@media (max-width:860px){#ad-app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ad-side{flex-direction:row;flex-wrap:wrap;padding:10px}#ad-nav{display:flex;flex-wrap:wrap}#ad-nav em{display:none}.ad-foot{flex-direction:row;margin:0;flex-wrap:wrap}#admin main.ad-main{padding:18px 14px 70px}.ad-row{grid-template-columns:28px 1fr auto}.ad-row .sz,.ad-row .tags{display:none}.ad-crow,.ad-crow.f{grid-template-columns:1fr 1fr}}
+</style>
+<script id="site-data" type="application/json">{}</script>
 <script>
 const $ = s => document.querySelector(s);
 const st = $('#stage'), clip = $('#clip'), sb = $('#selbox');
@@ -2752,9 +2875,47 @@ const NEW_EDITORIAL_CATS = NEW_EDITORIAL_SERIES.map(([name,headline,sub,badge,fo
 
 CATS.push(...PHOTO_CATS, ...SIGNATURE_PHOTO_PRESETS, ...MODERN_CATS, ...NEW_EDITORIAL_CATS);
 
-// Admin customization layer removed; use the built-in Frame Studio content.
-const ADMIN_DATA={cats:{},addedCats:[],designs:{},site:{},homeCards:null,sectionVisibility:{},hiddenDesigns:[]};
-function isAdminDesignHidden(){return false;}
+/* ===== Admin data layer (v2): site-wide overrides ===== */
+const SITE_KEY = 'frame-site-v2';
+const SITE = (() => {
+  let base = {}, loc = null;
+  try { const el = document.getElementById('site-data'); if (el) base = JSON.parse(el.textContent || '{}') || {}; } catch (e) {}
+  try { loc = JSON.parse(localStorage.getItem(SITE_KEY) || 'null'); } catch (e) {}
+  return Object.assign({ settings: {}, theme: {}, catEdits: {}, hiddenCats: [], hiddenDesigns: [], designs: {}, extra: {}, newCats: [], groups: [], groupRename: {}, hiddenGroups: [], cards: null, featured: null, pass: null }, loc || base);
+})();
+let HIDSET = new Set(SITE.hiddenDesigns);
+const NEWCAT_BASE = CATS.length;
+function adFontK(f) { return (f === 'Bebas Neue' || f === 'Anton') ? 1.3 : (f === 'Caveat' || f === 'Pacifico') ? 1.25 : 1; }
+function applyCatEdit(ci, e) {
+  const c = CATS[ci]; if (!c) return;
+  if (c.__orig === undefined) c.__orig = c[0];
+  c[0] = e.name; c[1] = e.w; c[2] = e.h; c[3] = e.font; c[4] = adFontK(e.font);
+  if (e.copy) c[5] = e.copy;
+  c[7] = e.badge || ''; c.__grp = e.group || undefined;
+}
+function makeNewCat(n) {
+  const c = [n.name, n.w, n.h, n.font, adFontK(n.font), n.copy, 1, n.badge || 'NEW'];
+  if (n.group) c.__grp = n.group;
+  return c;
+}
+SITE.newCats.forEach(n => CATS.push(makeNewCat(n)));
+Object.entries(SITE.catEdits).forEach(([ci, e]) => applyCatEdit(+ci, e));
+function applyHidden() {
+  CATS.forEach((c, ci) => {
+    const n = SITE.newCats[ci - NEWCAT_BASE];
+    c.hidden = SITE.hiddenCats.includes(ci) || !!(n && n.deleted) || SITE.hiddenGroups.includes(catGroup(c));
+  });
+}
+SITE.hiddenCats.forEach(ci => { if (CATS[ci]) CATS[ci].hidden = true; });
+SITE.newCats.forEach((n, k) => { if (n.deleted && CATS[NEWCAT_BASE + k]) CATS[NEWCAT_BASE + k].hidden = true; });
+function catN(ci) { const x = SITE.extra[ci]; return 15 + (x ? x.length : 0); }
+const isVis = (ci, i) => {
+  const c = CATS[ci]; if (!c || c.hidden || HIDSET.has(ci + ':' + i)) return false;
+  if (i >= 15) { const x = SITE.extra[ci]; return !!(x && x[i - 15]); }
+  return true;
+};
+function isAdminDesignHidden(ci, i) { return !isVis(ci, i); }
+function visCount() { let n = 0; CATS.forEach((c, ci) => { if (c.hidden) return; const N = catN(ci); for (let i = 0; i < N; i++) if (isVis(ci, i)) n++; }); return n; }
 
 
 const NEW_EDITORIAL_IMAGE_COUNT=NEW_EDITORIAL_CATS.length*15;
@@ -3228,6 +3389,8 @@ const CAT_RULES = [
   ['Social Media Posts', /instagram|facebook|twitter|social|quote|motivation|morning|post/i]
 ];
 const GROUPS = ['All', 'Studio & Branding', 'Bangla', 'Stories & Reels', 'Social Media Posts', 'Sales & Promotions', 'Food & Cafe', 'Fashion & Style', 'Beauty & Skincare', 'Travel & Adventure', 'Nature & Wildlife', 'Business & Marketing', 'Technology & Startups', 'Education & Learning', 'Events & Invitations', 'Celebrations & Parties', 'Health & Fitness', 'Wellness & Yoga', 'Home & Interiors', 'Architecture & Real Estate', 'Cars & Transportation', 'Sports & Esports', 'Pets & Animals', 'Flowers & Gardens', 'Portraits & People', 'Creator & Media', 'Covers & Banners', 'Photo Collage & Editorial', 'Product & E-commerce', 'Wedding & Family', 'Art & Abstract'];
+SITE.groups.forEach(g => { if (!GROUPS.includes(g)) GROUPS.push(g); });
+GROUPS.forEach((g, i) => { if (i && SITE.groupRename[g]) GROUPS[i] = SITE.groupRename[g]; });
 const CAT_MATCH_ORDER = [
   'Bangla','Wedding & Family','Celebrations & Parties','Food & Cafe','Sports & Esports','Pets & Animals','Flowers & Gardens',
   'Beauty & Skincare','Fashion & Style','Product & E-commerce','Cars & Transportation','Architecture & Real Estate','Home & Interiors',
@@ -3236,8 +3399,8 @@ const CAT_MATCH_ORDER = [
   'Business & Marketing','Studio & Branding','Stories & Reels','Art & Abstract','Social Media Posts'
 ];
 const CAT_RULE_MAP = new Map(CAT_RULES);
-function catGroup(c) {
-  const ci=CATS.indexOf(c),override=ADMIN_DATA.cats?.[ci]?.group;if(override)return override;
+function catGroup(c) { if (c.__grp) return c.__grp; const g = catGroupBase(c); return SITE.groupRename[g] || g; }
+function catGroupBase(c) {
   const name=String(c?.[0]||'');
   if (/photograph|photo/i.test(name) && /portfolio|journal|editorial/i.test(name)) return 'Photo Collage & Editorial';
   for (const g of CAT_MATCH_ORDER) { const re=CAT_RULE_MAP.get(g); if(re?.test(name)) return g; }
@@ -3251,7 +3414,7 @@ function buildCatSelect(q) {
   sel.value = String(catSel);
   $('#catinfo').textContent = `${catSel + 1} / ${GROUPS.length - 1}`;
 }
-$('#preset-h3').textContent = `Preset designs · ${CATS.length * 15}`;
+$('#preset-h3').textContent = `Preset designs · ${visCount()}`;
 $('#cat').onchange = e => { if (e.target.value !== '') showCat(+e.target.value); };
 $('#catq').oninput = e => {
   const q = e.target.value.trim().toLowerCase();
@@ -3400,7 +3563,7 @@ document.addEventListener('click', ev => {
   else if (a === 'preset-group-all') { const group = b.dataset.group; openTP({ title: group, sub: `${groupList(group).length} templates`, list: groupList(group) }); }
   else if (a === 'photo-templates') {
     const list = [];
-    CATS.forEach((c, ci) => { if (Number(c[9]) >= 10000) for (let i = 0; i < 15; i++) list.push([ci, i]); });
+    CATS.forEach((c, ci) => { if (Number(c[9]) >= 10000) for (let i = 0; i < catN(ci); i++) list.push([ci, i]); });
     openTP({ title: 'Unique Photo Templates', sub: 'Distinct photo-led layouts across many categories', list });
   }
   else if (a === 'z100') setZ(1);
@@ -4051,7 +4214,7 @@ const IC = {
   txt: 'M5 6V4h14v2M12 4v16M9 20h6',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5'
 };
-const HM = $('#home'), ciOf = n => CATS.findIndex(c => c[0] === n);
+const HM = $('#home'), ciOf = n => CATS.findIndex(c => c[0] === n || c.__orig === n);
 const TINT = [
   ['#ffe3d6', '#ffc8b0'], ['#f3dcff', '#e0c3ff'], ['#ffdcec', '#ffc2dc'],
   ['#e6dcff', '#d3c4ff'], ['#ffe9c9', '#ffd59a'], ['#d8ecff', '#bcd9ff'],
@@ -4065,10 +4228,14 @@ const HC = [
   ['Poster', 'Poster'], ['Podcast cover', 'Podcast<br>Cover'],
   ['LinkedIn banner', 'LinkedIn<br>Banner'], ['Facebook cover', 'Facebook<br>Cover']
 ].map(([n, l]) => ({ ci: ciOf(n), l })).filter(c => c.ci >= 0);
+applyHidden();
+if (SITE.cards && SITE.cards.length) { HC.length = 0; SITE.cards.forEach(c => { if (CATS[c.ci] && !CATS[c.ci].hidden) HC.push({ ci: c.ci, l: c.l }); }); }
+for (let j = HC.length - 1; j >= 0; j--) if (HC[j].ci !== undefined && CATS[HC[j].ci] && CATS[HC[j].ci].hidden) HC.splice(j, 1);
 HC.push({ webEdit: true, l: 'Web<br>Edit' });
 
 const ALLT = [];
-for (let i = 0; i < 15; i++) for (let ci = 0; ci < CATS.length; ci++) if(!isAdminDesignHidden(ci,i)) ALLT.push([ci, i]);
+const MAXN = Math.max(15, ...CATS.map((c, ci) => catN(ci)));
+for (let i = 0; i < MAXN; i++) for (let ci = 0; ci < CATS.length; ci++) if (i < catN(ci) && isVis(ci, i)) ALLT.push([ci, i]);
 const DISC = ALLT;
 let curList = ALLT, curTitle = 'Discover Frame', pageN = 50, shown = 0;
 const th2 = (ci, i) => { const t = thumb(gen(ci, i), ci, i); delete t.dataset.act; return t; };
@@ -4151,7 +4318,7 @@ window.addEventListener('message', e => {
   } catch(err) { const msg=err?.message||'Template canvas-এ পাঠানো যায়নি।';showUrlMsg(msg,true);reply(false,msg); }
 });
 function setRail(k) { HM.querySelectorAll('.rb').forEach(b => b.classList.toggle('on', b.dataset.h === k)); }
-function disc(list, title) { curList = list; curTitle = title; pageN = 50; renderDisc(false); }
+function disc(list, title) { curList = list.filter(([c, i]) => isVis(c, i)); curTitle = title; pageN = 50; renderDisc(false); }
 function renderDisc(append) {
   const box = $('#hdisc');
   if (!append) { box.replaceChildren(); shown = 0; }
@@ -4164,14 +4331,14 @@ function renderDisc(append) {
   $('#hmore').innerHTML = left > 0 ? `<button class='hmorebtn' id='hmorebtn'>See More · ${left} remaining</button>` : '';
 }
 function sizeList(ci) { const w = CATS[ci][1], h = CATS[ci][2]; return ALLT.filter(([c]) => CATS[c][1] === w && CATS[c][2] === h); }
-function categoryPresetList(ci) { return Array.from({ length: 15 }, (_, i) => [ci, i]); }
+function categoryPresetList(ci) { return Array.from({ length: catN(ci) }, (_, i) => [ci, i]).filter(([c, i]) => isVis(c, i)); }
 function doSearch(q) {
   q = q.trim().toLowerCase();
   if (!q) { disc(DISC, 'Discover Frame'); return; }
   const r = [];
   CATS.forEach((c, ci) => {
     const cp = copyOf(ci);
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < catN(ci); i++) {
       const t = (c[0] + ' ' + cp[i % cp.length].join(' ') + ' ' + (c[7] || '')).toLowerCase().replace(/\n/g, ' ');
       if (t.includes(q)) r.push([ci, i]);
     }
@@ -4206,7 +4373,7 @@ HM.innerHTML = `<div id='hmain'>
 </header>
 <div class='hgrid'>
   <div class='hl'>
-    <span class='htag'>${CATS.length * 15} ready-made designs · ${STOCK.length} curated photos</span>
+    <span class='htag'>${visCount()} ready-made designs · ${STOCK.length} curated photos</span>
     <h1 id='hh'>Make it <em>yours</em>,<br>in minutes.</h1>
     <p class='hsubp'>Pick a template, swap the words and photos, then export. Works offline with instant image fallback.</p>
     <label id='hsearch'>${ico(IC.search)}<input id='hq' type='text' placeholder='Try: sale, bangla, photo, cafe, travel, quote'><button type='button' id='hgo'>Search</button></label>
@@ -4216,7 +4383,7 @@ HM.innerHTML = `<div id='hmain'>
       <button class='chip' data-k='video'><i><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='6' width='13' height='12' rx='2'/><path d='M16 10l5-3v10l-5-3z'/></svg></i>Video</button>
       <button class='chip' data-k='social'><i><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z'/><circle cx='12' cy='13' r='3.5'/></svg></i>Social &amp; Photo</button>
     </div>
-    <button class='hlink' id='hcont'>Continue editing &rarr;</button> <button class='hlink' id='hall'>Browse all ${CATS.length * 15} templates &darr;</button>
+    <button class='hlink' id='hcont'>Continue editing &rarr;</button> <button class='hlink' id='hall'>Browse all ${visCount()} templates &darr;</button>
   </div>
   <div id='hfloat'></div>
 </div>
@@ -4257,7 +4424,7 @@ $('#hcards').replaceChildren(...HC.map((c, k) => {
 }));
 function groupList(g) {
   const l=[];
-  CATS.forEach((c,ci)=>{ if(catGroup(c)===g) for(let i=0;i<15;i++) if(!isAdminDesignHidden(ci,i))l.push([ci,i]); });
+  CATS.forEach((c,ci)=>{ if(catGroup(c)===g) for(let i=0;i<catN(ci);i++) if(isVis(ci,i))l.push([ci,i]); });
   return l;
 }
 function fitThumb(t, maxH) {
@@ -4265,8 +4432,8 @@ function fitThumb(t, maxH) {
   if (a / b > 1.05) { t.style.width = '90%'; t.style.height = 'auto'; } else { t.style.height = maxH + 'px'; t.style.width = 'auto'; }
 }
 function renderCats() {
-  const cnt = {}; CATS.forEach((c,i) => { const g = catGroup(c); cnt[g] = (cnt[g] || 0) + 1; });
-  $('#hbc').textContent = `${GROUPS.length - 1} categories · ${CATS.length * 15} designs`;
+  const cnt = {}; CATS.forEach((c,i) => { if (c.hidden) return; const g = catGroup(c); cnt[g] = (cnt[g] || 0) + 1; });
+  $('#hbc').textContent = `${GROUPS.length - 1} categories · ${visCount()} designs`;
   $('#hcats').replaceChildren(...GROUPS.slice(1).filter(g=>groupList(g).length).map(g => {
     const l = groupList(g), b = document.createElement('button');
     b.className = 'cc gc'; b.dataset.g = g;
@@ -4303,6 +4470,7 @@ function openTP(o) {
 }
 function tpFiltered() {
   return tpAll.filter(([ci, i]) => {
+    if (!isVis(ci, i)) return false;
     if (tpCi !== null && ci !== tpCi) return false;
     if (!tpText) return true;
     const cp = copyOf(ci);
@@ -4398,7 +4566,7 @@ HM.addEventListener('click', ev => {
   const ch = t.closest('.chip');
   if (ch) {
     const [re, title] = CHIP[ch.dataset.k], l = [];
-    CATS.forEach((c, ci) => { if (re.test(c[0])) for (let i = 0; i < 15; i++) l.push([ci, i]); });
+    CATS.forEach((c, ci) => { if (re.test(c[0])) for (let i = 0; i < catN(ci); i++) l.push([ci, i]); });
     l.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     openTP({ title, list: l });
     return;
@@ -4767,7 +4935,533 @@ function buildWebEditHtml(galleryOnly) {
   const bodyEnd = html.toLowerCase().lastIndexOf('</body>');
   return bodyEnd < 0 ? html + bridge : html.slice(0, bodyEnd) + bridge + html.slice(bodyEnd);
 }
-/* Admin panel and admin-only actions removed. */
+
+/* ===================================================================== */
+/* ======================== ADMIN PANEL v2 ============================= */
+/* ===================================================================== */
+const _genBase = gen;
+gen = function (ci, i) {
+  const o = i >= 15 ? (SITE.extra[ci] || [])[i - 15] : SITE.designs[ci + ':' + i];
+  if (o) { const d = JSON.parse(JSON.stringify(o)); d.els.forEach(e => { e.id = uid++; }); return d; }
+  return _genBase(ci, i >= 15 ? i % 15 : i);
+};
+const AD = { view: 'dash', cq: '', cg: '', hid: true, cmax: 120, dci: 0, dirty: false, target: null, cards: null, feat: null, askRes: null, sel: new Set(), live: false };
+const adAuthed = () => sessionStorage.getItem('frame-admin-ok') === '1';
+function adToast(m) {
+  let t = document.getElementById('ad-toast');
+  if (!t) { t = document.createElement('div'); t.id = 'ad-toast'; document.body.appendChild(t); }
+  t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3400);
+}
+function adPersist() {
+  try { localStorage.setItem(SITE_KEY, JSON.stringify(SITE)); } catch (e) { adToast('Browser storage is full. Download your data from Data & Publish now.'); }
+  HIDSET = new Set(SITE.hiddenDesigns); AD.dirty = true; adDirtyUI();
+}
+function adDirtyUI() { const b = document.getElementById('ad-apply'); if (b) b.classList.toggle('hot', AD.dirty); }
+async function adHash(s) {
+  const t = 'frame-admin:' + s;
+  try { if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch (e) {}
+  let h = 5381; for (const ch of t) h = ((h << 5) + h + ch.charCodeAt(0)) | 0; return 'x' + h;
+}
+function adDownload(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const adLogo = () => (document.querySelector('.hlogo i') || { innerHTML: '' }).innerHTML;
+const ADM = document.createElement('div');
+ADM.id = 'admin';
+const NAV = [['dash', 'Dashboard'], ['-', 'Content'], ['cats', 'Categories'], ['groups', 'Groups'], ['designs', 'Designs'], ['feat', 'Featured templates'], ['-', 'Website'], ['site', 'Home &amp; Theme'], ['-', 'Maintenance'], ['trash', 'Trash'], ['data', 'Data &amp; Publish'], ['sec', 'Security']];
+ADM.innerHTML = `<div id='ad-gate'></div>
+<div id='ad-app'>
+  <aside class='ad-side'>
+    <div class='ad-brand'><i>${adLogo()}</i><div><b>Frame</b><small>Admin console</small></div></div>
+    <nav id='ad-nav'>${NAV.map(([k, l]) => k === '-' ? `<em>${l}</em>` : `<button type='button' data-adv='${k}'>${l}</button>`).join('')}</nav>
+    <div class='ad-foot'><button type='button' id='ad-apply' data-adx='apply'>Apply changes</button><button type='button' data-adx='live'>Admin mode on the site</button><button type='button' data-adx='exit'>&larr; Back to site</button></div>
+  </aside>
+  <main class='ad-main'><div id='ad-view'></div></main>
+</div>`;
+document.body.appendChild(ADM);
+const ADMOD = document.createElement('div'); ADMOD.id = 'ad-modal'; document.body.appendChild(ADMOD);
+const $a = s => ADM.querySelector(s);
+
+/* ---------- gate (passcode) ---------- */
+function adGate() {
+  ADM.classList.add('on', 'gate');
+  const first = !SITE.pass;
+  $a('#ad-gate').innerHTML = `<form class='ad-gcard' id='ad-gform' autocomplete='off'>
+    <div class='ad-brand big'><i>${adLogo()}</i><div><b>Frame</b><small>Admin console</small></div></div>
+    <h2>${first ? 'Create your admin passcode' : 'Admin sign in'}</h2>
+    <p>${first ? 'Choose a passcode with at least 4 characters. You will use it every time you open the admin console.' : 'Enter your passcode to continue.'}</p>
+    <input type='password' id='ad-p1' placeholder='${first ? 'New passcode' : 'Passcode'}'>
+    ${first ? "<input type='password' id='ad-p2' placeholder='Repeat passcode'>" : ''}
+    <div class='ad-err' id='ad-err'></div>
+    <button class='ad-btn pri' type='submit'>${first ? 'Create and enter' : 'Enter'}</button>
+    <button class='ad-btn' type='button' data-adx='exit'>Cancel</button></form>`;
+  const f = $a('#ad-gform'); setTimeout(() => $a('#ad-p1') && $a('#ad-p1').focus(), 60);
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const p1 = $a('#ad-p1').value, err = $a('#ad-err');
+    if (first) {
+      if (p1.length < 4) { err.textContent = 'Use at least 4 characters.'; return; }
+      if (p1 !== $a('#ad-p2').value) { err.textContent = 'The two passcodes do not match.'; return; }
+      SITE.pass = await adHash(p1); adPersist(); AD.dirty = false;
+    } else if (await adHash(p1) !== SITE.pass) { err.textContent = 'Wrong passcode.'; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); return; }
+    sessionStorage.setItem('frame-admin-ok', '1'); adOpen();
+  };
+}
+function adOpen(view) {
+  if (view) AD.view = view;
+  ADM.classList.add('on');
+  if (!adAuthed()) { adGate(); return; }
+  ADM.classList.remove('gate'); adAuthUI(); adShow(AD.view);
+}
+function adAuthUI() { const b = document.getElementById('adopen'); if (b) b.style.display = ''; document.getElementById('adm-pill').classList.add('on'); }
+function adClose() {
+  ADM.classList.remove('on');
+  try { if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+function adApply() { location.hash = 'admin'; location.reload(); }
+
+/* ---------- small UI helpers ---------- */
+function adModal(html) { ADMOD.innerHTML = `<div class='ad-mbox'>${html}</div>`; ADMOD.classList.add('on'); }
+function adModalClose() { ADMOD.classList.remove('on'); ADMOD.innerHTML = ''; }
+function adAsk(msg, ok) {
+  return new Promise(res => { AD.askRes = res; adModal(`<h2>Please confirm</h2><p>${msg}</p><div class='ad-btns'><button class='ad-btn pri' data-ad='ask-yes'>${ok || 'Yes'}</button><button class='ad-btn' data-ad='ask-no'>Cancel</button></div>`); });
+}
+function adCatOptions(sel) {
+  return GROUPS.slice(1).map(g => {
+    const o = CATS.map((c, i) => [c, i]).filter(([c, i]) => catGroup(c) === g && !(SITE.newCats[i - NEWCAT_BASE] || {}).deleted).map(([c, i]) => `<option value='${i}' ${i === sel ? 'selected' : ''}>${esc(c[0])}${c.hidden ? ' (hidden)' : ''}</option>`).join('');
+    return o ? `<optgroup label='${esc(g)}'>${o}</optgroup>` : '';
+  }).join('');
+}
+const adIsNew = ci => ci >= NEWCAT_BASE;
+const adDeleted = ci => !!((SITE.newCats[ci - NEWCAT_BASE]) || {}).deleted;
+function catEditFrom(ci) { const c = CATS[ci]; return { name: c[0], w: c[1], h: c[2], font: c[3], badge: c[7] || '', group: catGroup(c), copy: copyOf(ci).slice(0, 6) }; }
+function adExtrasCount() { return Object.values(SITE.extra).reduce((n, a) => n + a.filter(Boolean).length, 0); }
+
+/* ---------- views ---------- */
+function vDash() {
+  const hc = CATS.filter((c, ci) => c.hidden && !adDeleted(ci)).length;
+  const st = (l, v, s) => `<div class='ad-stat'><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  return `<h1>Dashboard</h1><p class='ad-sub'>Control every category, design, group and text on the site from here.</p>
+  <div class='ad-stats'>${st('Visible categories', CATS.length - hc - CATS.filter((c, ci) => adDeleted(ci)).length, hc + ' hidden')}${st('Visible designs', visCount(), HIDSET.size + ' hidden one by one')}${st('Edited designs', Object.keys(SITE.designs).length, 'replaced by you')}${st('Added designs', adExtrasCount(), 'extra, unlimited')}${st('New categories', SITE.newCats.filter(n => !n.deleted).length)}${st('Groups', GROUPS.length - 1, SITE.hiddenGroups.length + ' hidden')}</div>
+  <div class='ad-card'><h3>Quick actions</h3><div class='ad-btns'><button class='ad-btn pri' data-ad='newcat'>+ Add category</button><button class='ad-btn pri' data-ad='newdes'>+ Add design</button><button class='ad-btn' data-adv='cats'>Manage categories</button><button class='ad-btn' data-adv='designs'>Manage designs</button><button class='ad-btn' data-adv='site'>Edit home page</button><button class='ad-btn' data-adx='live'>Admin mode on the site</button><button class='ad-btn' data-adv='data'>Publish</button></div></div>
+  <div class='ad-card'><h3>How changes work</h3><ul class='ad-ul'><li>Everything you change is saved in <b>this browser</b> straight away.</li><li>Press <b>Apply changes</b> (bottom left) to reload the site with your changes.</li><li>To show your changes to <b>all visitors</b>, open <b>Data &amp; Publish</b> and create an updated HTML file to upload to your hosting.</li><li>Delete only <b>hides</b> a category or design. You can bring it back from <b>Trash</b>. Designs you added yourself are removed for good.</li></ul></div>`;
+}
+function vCats() {
+  return `<h1>Categories</h1><p class='ad-sub'>Edit names, sizes and texts, delete or restore categories, add new ones, or change many at once.</p>
+  <div class='ad-tools'><input id='ad-cq' type='text' placeholder='Search categories…' value='${esc(AD.cq)}'><select id='ad-cg'><option value=''>All groups</option>${GROUPS.slice(1).map(g => `<option ${AD.cg === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><label class='ad-chk'><input type='checkbox' id='ad-chid' ${AD.hid ? 'checked' : ''}> Show hidden</label><button class='ad-btn pri' data-ad='newcat'>+ Add category</button></div>
+  <div class='ad-bulk' id='ad-bulk'></div>
+  <div class='ad-count' id='ad-ccount'></div><div class='ad-list' id='ad-rows'></div><div id='ad-more'></div>`;
+}
+function adBulkUI() {
+  const n = AD.sel.size, b = $a('#ad-bulk'); if (!b) return;
+  b.classList.toggle('on', n > 0);
+  b.innerHTML = n ? `<b>${n} selected</b><button class='ad-btn' data-ad='bhide'>Delete</button><button class='ad-btn' data-ad='brestore'>Restore</button><select id='ad-bgrp'>${GROUPS.slice(1).map(g => `<option>${esc(g)}</option>`).join('')}</select><button class='ad-btn' data-ad='bgroup'>Move to group</button><button class='ad-btn' data-ad='bnone'>Clear</button>` : '';
+}
+function adCatRows() {
+  const q = AD.cq.trim().toLowerCase();
+  const all = CATS.map((c, ci) => [c, ci]).filter(([c, ci]) => !adDeleted(ci) && (AD.hid || !c.hidden) && (!q || c[0].toLowerCase().includes(q)) && (!AD.cg || catGroup(c) === AD.cg));
+  const rows = all.slice(0, AD.cmax);
+  $a('#ad-ccount').textContent = `${all.length} categories`;
+  $a('#ad-rows').innerHTML = rows.map(([c, ci]) => `<div class='ad-row ${c.hidden ? 'off' : ''}'>
+    <input type='checkbox' data-cb='${ci}' ${AD.sel.has(ci) ? 'checked' : ''} aria-label='Select'>
+    <div class='nm'><b>${esc(c[0])}</b><small>${esc(catGroup(c))} · ${catN(ci)} designs</small></div>
+    <span class='sz'>${c[1]}×${c[2]}</span>
+    <span class='tags'>${c.hidden ? "<em class='off'>Hidden</em>" : ''}${SITE.catEdits[ci] ? '<em>Edited</em>' : ''}${adIsNew(ci) ? "<em class='new'>New</em>" : ''}</span>
+    <div class='act'><button data-ad='cedit' data-ci='${ci}'>Edit</button><button data-ad='cdes' data-ci='${ci}'>Designs</button><button data-ad='cdup' data-ci='${ci}'>Copy</button><button class='${c.hidden ? '' : 'danger'}' data-ad='ctog' data-ci='${ci}'>${c.hidden ? 'Restore' : 'Delete'}</button></div></div>`).join('') || "<div class='ad-empty'>No categories match.</div>";
+  $a('#ad-more').innerHTML = all.length > rows.length ? `<button class='ad-btn' data-ad='cmore'>Show ${Math.min(120, all.length - rows.length)} more</button>` : '';
+  adBulkUI();
+}
+function adCatForm(ci, dup) {
+  const nw = ci === null || dup, base = ci === null ? ['', 1080, 1080, 'Plus Jakarta Sans', 1, null, 1, 'NEW'] : CATS[ci];
+  const c = base;
+  let copy = ci === null ? [] : copyOf(ci).slice(0, 6);
+  while (copy.length < 6) copy.push(copy[copy.length - 1] || ['Your\nHeadline', 'Short supporting line']);
+  const grp = ci === null ? GROUPS[1] : catGroup(c);
+  const nm = dup ? c[0] + ' copy' : c[0];
+  adModal(`<h2>${nw ? (dup ? 'Copy category' : 'Add category') : 'Edit category'}</h2><div class='ad-form'>
+    <label>Name<input id='cf-name' value='${esc(nm)}'></label>
+    <div class='two'><label>Width (px)<input id='cf-w' type='number' value='${c[1]}'></label><label>Height (px)<input id='cf-h' type='number' value='${c[2]}'></label></div>
+    <div class='two'><label>Font<select id='cf-font'>${FONTS.map(f => `<option ${f === c[3] ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label><label>Badge text<input id='cf-badge' value='${esc(c[7] || '')}' placeholder='NEW'></label></div>
+    <label>Group<select id='cf-grp'>${GROUPS.slice(1).map(g => `<option ${g === grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}<option value='__new'>+ New group…</option></select></label>
+    <label id='cf-newg' hidden>New group name<input id='cf-gname'></label>
+    <h4>Texts used in the designs (6 variations)</h4>
+    ${copy.map((p, k) => `<div class='cp'><textarea rows='2' data-cf='h${k}' placeholder='Headline (max 2 lines)'>${esc(p[0])}</textarea><input data-cf='s${k}' value='${esc(p[1])}' placeholder='Supporting line'></div>`).join('')}
+  </div><div class='ad-btns'><button class='ad-btn pri' data-ad='cfsave' data-ci='${nw ? '' : ci}'>Save</button><button class='ad-btn' data-ad='mclose'>Cancel</button></div>`);
+}
+function adCatSave(ci) {
+  const g = id => ADMOD.querySelector('#' + id).value;
+  const name = g('cf-name').trim(), w = Math.round(+g('cf-w')), h = Math.round(+g('cf-h'));
+  if (!name) return adToast('Please enter a name.');
+  if (!(w >= 100 && h >= 100 && w <= 6000 && h <= 6000)) return adToast('Width and height must be between 100 and 6000.');
+  let group = g('cf-grp');
+  if (group === '__new') { group = g('cf-gname').trim(); if (!group) return adToast('Enter the new group name.'); if (!GROUPS.includes(group)) { GROUPS.push(group); SITE.groups.push(group); } }
+  const copy = [];
+  for (let k = 0; k < 6; k++) {
+    const hd = ADMOD.querySelector(`[data-cf=h${k}]`).value.trim().split('\n').slice(0, 2).join('\n'), sb = ADMOD.querySelector(`[data-cf=s${k}]`).value.trim();
+    copy.push([hd || 'Your\nHeadline', sb || 'Supporting line']);
+  }
+  const data = { name, w, h, font: g('cf-font'), badge: g('cf-badge').trim(), group, copy };
+  if (ci === null) { SITE.newCats.push(data); CATS.push(makeNewCat(data)); adToast('Category added. Press “Apply changes” to show it on the site.'); }
+  else { SITE.catEdits[ci] = data; applyCatEdit(ci, data); adToast('Category saved.'); }
+  adPersist(); adModalClose(); adShow(AD.view);
+}
+function adBulk(k) {
+  const ids = [...AD.sel]; if (!ids.length) return;
+  if (k === 'bhide') ids.forEach(ci => { if (!SITE.hiddenCats.includes(ci)) SITE.hiddenCats.push(ci); });
+  else if (k === 'brestore') SITE.hiddenCats = SITE.hiddenCats.filter(z => !ids.includes(z));
+  else if (k === 'bgroup') { const g = $a('#ad-bgrp').value; ids.forEach(ci => { const e = SITE.catEdits[ci] || catEditFrom(ci); e.group = g; SITE.catEdits[ci] = e; applyCatEdit(ci, e); }); }
+  if (k !== 'bnone') { applyHidden(); adPersist(); adToast('Done.'); }
+  AD.sel.clear(); adCatRows();
+}
+function vGroups() {
+  const rows = GROUPS.slice(1).map(g => {
+    const cs = CATS.map((c, ci) => [c, ci]).filter(([c, ci]) => catGroup(c) === g && !adDeleted(ci)), vis = cs.filter(([c]) => !c.hidden).length, hid = SITE.hiddenGroups.includes(g), custom = SITE.groups.includes(g);
+    return `<div class='ad-row g ${hid ? 'off' : ''}'><div class='nm'><b>${esc(g)}</b><small>${cs.length} categories · ${vis} visible${custom ? ' · custom' : ''}</small></div><span class='tags'>${hid ? "<em class='off'>Hidden</em>" : ''}</span><div class='act'><button data-ad='grename' data-g='${esc(g)}'>Rename</button><button data-ad='gcats' data-g='${esc(g)}'>Categories</button><button class='${hid ? '' : 'danger'}' data-ad='gtog' data-g='${esc(g)}'>${hid ? 'Show' : 'Hide'}</button>${custom && !cs.length ? `<button class='danger' data-ad='gdel' data-g='${esc(g)}'>Remove</button>` : ''}</div></div>`;
+  }).join('');
+  return `<h1>Groups</h1><p class='ad-sub'>Groups are the big categories on the home page. Rename them, hide a whole group, or add a new one.</p>
+  <div class='ad-tools'><input id='ad-newg' type='text' placeholder='New group name…'><button class='ad-btn pri' data-ad='gadd'>+ Add group</button></div><div class='ad-list'>${rows}</div>`;
+}
+function adGroupRename(g, ng) {
+  ng = ng.trim(); if (!ng || ng === g) return;
+  if (GROUPS.includes(ng)) return adToast('A group with that name already exists.');
+  const custom = SITE.groups.indexOf(g);
+  if (custom >= 0) {
+    SITE.groups[custom] = ng;
+    SITE.newCats.forEach(n => { if (n.group === g) n.group = ng; });
+    Object.values(SITE.catEdits).forEach(e => { if (e.group === g) e.group = ng; });
+    CATS.forEach(c => { if (c.__grp === g) c.__grp = ng; });
+  } else {
+    const base = Object.keys(SITE.groupRename).find(k => SITE.groupRename[k] === g) || g;
+    SITE.groupRename[base] = ng;
+  }
+  SITE.hiddenGroups = SITE.hiddenGroups.map(x => x === g ? ng : x);
+  GROUPS[GROUPS.indexOf(g)] = ng;
+  adPersist(); adToast('Group renamed. Press “Apply changes” to refresh the site.'); adShow('groups');
+}
+function vDesigns() {
+  const ci = Math.min(AD.dci, CATS.length - 1);
+  return `<h1>Designs</h1><p class='ad-sub'>Edit, replace, copy, hide or add designs. Every category has 15 built-in designs and as many extra designs as you add.</p>
+  <div class='ad-tools'><input id='ad-dq' type='text' placeholder='Find category…'><select id='ad-dcat'>${adCatOptions(ci)}</select><button class='ad-btn' data-ad='dprev'>&lsaquo; Prev</button><button class='ad-btn' data-ad='dnext'>Next &rsaquo;</button></div>
+  <div class='ad-tools'><button class='ad-btn pri' data-ad='dnew'>+ Add new design here</button><button class='ad-btn' data-ad='dhideall'>Hide all</button><button class='ad-btn' data-ad='dshowall'>Show all</button><span class='ad-count' id='ad-dcount'></span></div>
+  <div class='ad-dgrid' id='ad-dgrid'></div>`;
+}
+function adDesGrid() {
+  const ci = AD.dci, grid = $a('#ad-dgrid'); if (!grid) return;
+  grid.innerHTML = ''; const N = catN(ci);
+  $a('#ad-dcount').textContent = `${N} designs (${N - 15} added)`;
+  for (let i = 0; i < N; i++) {
+    const key = ci + ':' + i, extra = i >= 15, ex = extra ? (SITE.extra[ci] || [])[i - 15] : null;
+    if (extra && !ex) continue;
+    const ovr = !extra && SITE.designs[key], hid = HIDSET.has(key);
+    const card = document.createElement('div'); card.className = 'ad-d' + (hid ? ' off' : '');
+    card.innerHTML = `<div class='pv'></div><div class='mt'><b>#${i + 1}</b>${extra ? "<em class='new'>Added</em>" : ''}${ovr ? '<em>Edited</em>' : ''}${hid ? "<em class='off'>Hidden</em>" : ''}</div><div class='bt'><button data-ad='dedit' data-i='${i}'>Edit</button><button data-ad='dcopy' data-i='${i}'>Copy to…</button><button data-ad='dtog' data-i='${i}'>${hid ? 'Show' : 'Hide'}</button>${ovr ? `<button data-ad='dreset' data-i='${i}'>Reset</button>` : ''}${extra ? `<button class='danger' data-ad='dremove' data-i='${i}'>Delete</button>` : ''}</div>`;
+    try { const t = thumb(gen(ci, i), ci, i); delete t.dataset.act; card.querySelector('.pv').appendChild(t); fitThumb(t, 150); } catch (e) {}
+    grid.appendChild(card);
+  }
+  const sel = $a('#ad-dcat'); if (sel) sel.value = String(ci);
+}
+function adEdit(ci, i, mode) {
+  AD.target = { ci, i, mode }; adClose(); AD.live = false; document.body.classList.remove('adm-on');
+  if (mode === 'new') blank(CATS[ci][1], CATS[ci][2]); else openEd(ci, i);
+  setTimeout(adBar, 400);
+}
+function adSlotOptions(ci, selVal) {
+  let o = `<option value='new' ${selVal === 'new' ? 'selected' : ''}>New design (add)</option>`;
+  for (let i = 0; i < catN(ci); i++) { if (i >= 15 && !(SITE.extra[ci] || [])[i - 15]) continue; o += `<option value='${i}' ${String(i) === String(selVal) ? 'selected' : ''}>Replace #${i + 1}</option>`; }
+  return o;
+}
+function adBar() {
+  let b = document.getElementById('adbar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'adbar'; document.body.appendChild(b);
+    b.addEventListener('change', ev => { if (ev.target.id === 'adb-cat') b.querySelector('#adb-slot').innerHTML = adSlotOptions(+ev.target.value, 'new'); });
+    b.addEventListener('click', ev => {
+      const k = ev.target.closest('[data-adb]'); if (!k) return;
+      if (k.dataset.adb === 'cancel') { b.classList.remove('on'); AD.target = null; adOpen('designs'); return; }
+      const ci = +b.querySelector('#adb-cat').value, slot = b.querySelector('#adb-slot').value;
+      const doc = { w: S.w, h: S.h, bg: S.bg, bg2: S.bg2, g2: S.g2, bga: S.bga, els: JSON.parse(JSON.stringify(S.els)) };
+      let i;
+      if (slot === 'new') { SITE.extra[ci] = (SITE.extra[ci] || []).concat([doc]); i = 15 + SITE.extra[ci].length - 1; }
+      else { i = +slot; if (i >= 15) SITE.extra[ci][i - 15] = doc; else SITE.designs[ci + ':' + i] = doc; }
+      const key = ci + ':' + i; SITE.hiddenDesigns = SITE.hiddenDesigns.filter(x => x !== key);
+      adPersist(); b.classList.remove('on'); AD.target = null; AD.dci = ci; adOpen('designs'); adToast('Saved to “' + CATS[ci][0] + '” as #' + (i + 1) + '.');
+    });
+  }
+  const t = AD.target; if (!t) return;
+  b.innerHTML = `<b>Admin · save as template</b><select id='adb-cat'>${adCatOptions(t.ci)}</select><select id='adb-slot'>${adSlotOptions(t.ci, t.mode === 'new' ? 'new' : t.i)}</select><button class='pri' data-adb='save'>Save template</button><button data-adb='cancel'>Cancel</button>`;
+  b.classList.add('on');
+}
+function adCopyDesign(ci, i) {
+  adModal(`<h2>Copy design to…</h2><p>Choose the category that should receive a copy of design #${i + 1} from “${esc(CATS[ci][0])}”.</p><div class='ad-form'><label>Category<select id='cp-cat'>${adCatOptions(ci)}</select></label></div><div class='ad-btns'><button class='ad-btn pri' data-ad='cpgo' data-ci='${ci}' data-i='${i}'>Copy</button><button class='ad-btn' data-ad='mclose'>Cancel</button></div>`);
+}
+function vFeat() {
+  return `<h1>Featured templates</h1><p class='ad-sub'>These appear as the quick “Templates” buttons in the editor. Pick any design from any category.</p>
+  <div class='ad-card'><div id='ad-feat'></div><div class='ad-btns'><button class='ad-btn pri' data-ad='featadd'>+ Add template</button><button class='ad-btn' data-ad='featreset'>Reset to default</button><button class='ad-btn pri' data-ad='featsave'>Save</button></div></div>`;
+}
+function adFeatInit() { if (!AD.feat) AD.feat = (SITE.featured || TPL.map(t => ({ ci: 0, i: 0, l: t[0], keep: true }))).map(f => Object.assign({}, f)); }
+function adFeatRender() {
+  adFeatInit(); const box = $a('#ad-feat'); if (!box) return;
+  if (AD.feat.some(f => f.keep)) box.innerHTML = "<p class='ad-sub'>Currently using the built-in templates (Launch, Quote, Sale). Add your own to replace them.</p>";
+  else box.innerHTML = AD.feat.map((f, k) => `<div class='ad-crow f'><input data-featl='${k}' value='${esc(f.l || '')}' placeholder='Button label'><select data-featc='${k}'>${adCatOptions(f.ci)}</select><select data-feati='${k}'>${Array.from({ length: catN(f.ci) }, (_, i) => `<option value='${i}' ${i === f.i ? 'selected' : ''}>Design #${i + 1}</option>`).join('')}</select><button data-ad='featup' data-i='${k}' ${k === 0 ? 'disabled' : ''}>&uarr;</button><button class='danger' data-ad='featdel' data-i='${k}'>&times;</button></div>`).join('') || "<div class='ad-empty'>No templates yet.</div>";
+}
+function vSite() {
+  const st = SITE.settings, v = k => esc(st[k] || ''), th = SITE.theme || {};
+  return `<h1>Home &amp; Theme</h1><p class='ad-sub'>Change the texts, colors and sections of the website. Leave a field empty to keep the default.</p>
+  <div class='ad-card'><h3>Texts</h3><div class='ad-form'>
+    <label>Brand name<input data-st='brand' value='${v('brand')}' placeholder='Frame'></label>
+    <label>Small tag above the title<input data-st='tag' value='${v('tag')}' placeholder='e.g. 7000 ready-made designs'></label>
+    <label>Headline <small>(**word** highlights it, a new line breaks the line)</small><textarea rows='2' data-st='heroTitle' placeholder='Make it **yours**,&#10;in minutes.'>${v('heroTitle')}</textarea></label>
+    <label>Sub headline<textarea rows='2' data-st='heroSub'>${v('heroSub')}</textarea></label>
+    <label>Search box hint<input data-st='searchPh' value='${v('searchPh')}'></label>
+  </div></div>
+  <div class='ad-card'><h3>Theme colors</h3><div class='ad-colors'><label class='ad-chk'><input type='color' id='th-acc' value='${th.acc || '#2b6777'}'> Main color</label><label class='ad-chk'><input type='color' id='th-acc2' value='${th.acc2 || '#52ab98'}'> Second color</label><label class='ad-chk'><input type='checkbox' id='th-on' ${(th.acc || th.acc2) ? 'checked' : ''}> Use these colors</label></div></div>
+  <div class='ad-card'><h3>Sections</h3><div class='ad-checks'>${[['hideFloat', 'the floating cards in the hero'], ['hideSizes', 'the “Start with a size” cards'], ['hideBrowse', '“Browse all categories”'], ['hideProjects', 'the “Your projects” list']].map(([k, l]) => `<label class='ad-chk'><input type='checkbox' data-stc='${k}' ${st[k] ? 'checked' : ''}> Hide ${l}</label>`).join('')}</div></div>
+  <div class='ad-card'><h3>Size cards</h3><p class='ad-sub'>Choose which formats appear in “Start with a size”.</p><div id='ad-cards'></div><div class='ad-btns'><button class='ad-btn' data-ad='cardadd'>+ Add card</button><button class='ad-btn' data-ad='cardreset'>Reset to default</button></div></div>
+  <div class='ad-btns'><button class='ad-btn pri' data-ad='sitesave'>Save changes</button></div>`;
+}
+function adCardsInit() { if (!AD.cards) AD.cards = (SITE.cards || HC.filter(c => !c.webEdit)).map(c => ({ ci: c.ci, l: c.l })); }
+function adCardsRender() {
+  adCardsInit(); const box = $a('#ad-cards'); if (!box) return;
+  box.innerHTML = AD.cards.map((c, k) => `<div class='ad-crow'><input data-cardl='${k}' value='${esc(c.l)}' placeholder='Label'><select data-cardc='${k}'>${adCatOptions(c.ci)}</select><button data-ad='cardup' data-i='${k}' ${k === 0 ? 'disabled' : ''}>&uarr;</button><button data-ad='carddn' data-i='${k}' ${k === AD.cards.length - 1 ? 'disabled' : ''}>&darr;</button><button class='danger' data-ad='carddel' data-i='${k}'>&times;</button></div>`).join('') || "<div class='ad-empty'>No cards. Add one.</div>";
+}
+function vTrash() {
+  const hc = CATS.map((c, ci) => [c, ci]).filter(([c, ci]) => SITE.hiddenCats.includes(ci) && !adDeleted(ci));
+  const hd = [...HIDSET].map(k => k.split(':').map(Number)).filter(([ci]) => CATS[ci]);
+  return `<h1>Trash</h1><p class='ad-sub'>Things you deleted or hid. Restore them any time.</p>
+  <div class='ad-card'><h3>Deleted categories (${hc.length})</h3><div class='ad-list'>${hc.map(([c, ci]) => `<div class='ad-row g off'><div class='nm'><b>${esc(c[0])}</b><small>${esc(catGroup(c))}</small></div><span></span><div class='act'><button data-ad='ctog' data-ci='${ci}' data-from='trash'>Restore</button>${adIsNew(ci) ? `<button class='danger' data-ad='cforever' data-ci='${ci}'>Delete forever</button>` : ''}</div></div>`).join('') || "<div class='ad-empty'>Nothing here.</div>"}</div></div>
+  <div class='ad-card'><h3>Hidden designs (${hd.length})</h3><div class='ad-dgrid' id='ad-trash-d'></div>${hd.length ? "<div class='ad-btns'><button class='ad-btn' data-ad='trestoreall'>Restore all designs</button></div>" : "<div class='ad-empty'>Nothing here.</div>"}</div>
+  <div class='ad-card'><h3>Hidden groups (${SITE.hiddenGroups.length})</h3><div class='ad-list'>${SITE.hiddenGroups.map(g => `<div class='ad-row g off'><div class='nm'><b>${esc(g)}</b></div><span></span><div class='act'><button data-ad='gtog' data-g='${esc(g)}'>Show</button></div></div>`).join('') || "<div class='ad-empty'>Nothing here.</div>"}</div></div>`;
+}
+function adTrashGrid() {
+  const box = $a('#ad-trash-d'); if (!box) return;
+  [...HIDSET].map(k => k.split(':').map(Number)).filter(([ci]) => CATS[ci]).slice(0, 60).forEach(([ci, i]) => {
+    const card = document.createElement('div'); card.className = 'ad-d off';
+    card.innerHTML = `<div class='pv'></div><div class='mt'><b>${esc(CATS[ci][0])} #${i + 1}</b></div><div class='bt'><button data-ad='tdrestore' data-ci='${ci}' data-i='${i}'>Restore</button></div>`;
+    try { const t = thumb(gen(ci, i), ci, i); delete t.dataset.act; card.querySelector('.pv').appendChild(t); fitThumb(t, 130); } catch (e) {}
+    box.appendChild(card);
+  });
+}
+function vData() {
+  const size = (JSON.stringify(SITE).length / 1024).toFixed(0);
+  return `<h1>Data &amp; Publish</h1>
+  <div class='ad-card'><h3>Publish to all visitors</h3><p>Your changes are stored in this browser only. To show them to everyone, choose your site's HTML file below. You get an updated file to upload to your hosting.</p><label class='ad-file'><input type='file' id='ad-pubfile' accept='.html,text/html'><span>Choose your HTML file…</span></label><p class='ad-note'>It must be the Frame file that includes this admin console (the one you opened it from).</p></div>
+  <div class='ad-card'><h3>Backup</h3><p>Admin data size: <b>${size} KB</b> (the browser limit is about 5000 KB).</p><div class='ad-btns'><button class='ad-btn pri' data-ad='export'>Download data (JSON)</button><label class='ad-btn'>Import data…<input type='file' id='ad-impfile' accept='.json,application/json' hidden></label></div></div>
+  <div class='ad-card'><h3>Reset</h3><div class='ad-btns'><button class='ad-btn' data-ad='discard'>Discard my changes (use published data)</button><button class='ad-btn danger' data-ad='wipe'>Remove ALL admin changes</button></div></div>`;
+}
+function vSec() {
+  return `<h1>Security</h1><div class='ad-card'><h3>Change passcode</h3><div class='ad-form'><label>Current passcode<input id='sp0' type='password'></label><label>New passcode<input id='sp1' type='password'></label><label>Repeat new passcode<input id='sp2' type='password'></label><div class='ad-btns'><button class='ad-btn pri' data-ad='passsave'>Update passcode</button></div></div></div>
+  <div class='ad-card'><h3>Lock</h3><button class='ad-btn' data-ad='lock'>Lock admin now</button></div>
+  <div class='ad-card warn'><h3>Please note</h3><p>This site runs entirely in the browser, so the passcode only locks the admin screen on this device. Your changes are local until you publish them, and a visitor cannot change what other visitors see.</p></div>`;
+}
+const ADV = { dash: vDash, cats: vCats, groups: vGroups, designs: vDesigns, feat: vFeat, site: vSite, trash: vTrash, data: vData, sec: vSec };
+function adShow(v) {
+  AD.view = v; $a('#ad-view').innerHTML = ADV[v]();
+  ADM.querySelectorAll('#ad-nav button').forEach(b => b.classList.toggle('on', b.dataset.adv === v));
+  if (v === 'cats') adCatRows(); if (v === 'designs') adDesGrid(); if (v === 'site') adCardsRender(); if (v === 'feat') adFeatRender(); if (v === 'trash') adTrashGrid();
+  $a('.ad-main').scrollTop = 0; adDirtyUI();
+}
+
+/* ---------- publish / import ---------- */
+function adExport() { return JSON.parse(JSON.stringify(SITE)); }
+async function adPublish(file) {
+  const txt = await file.text(), json = JSON.stringify(adExport()).replace(/</g, '\\u003c');
+  const re = /(<script id="site-data" type="application\/json">)[\s\S]*?(<\/script>)/;
+  if (!re.test(txt)) { adToast('This file has no site-data block. Choose the Frame file that includes the admin console.'); return; }
+  adDownload('index.html', txt.replace(re, (m, a, b) => a + json + b), 'text/html');
+  adToast('Updated file downloaded. Upload it to your hosting as index.html.');
+}
+async function adImport(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad');
+    localStorage.setItem(SITE_KEY, JSON.stringify(d)); adApply();
+  } catch (e) { adToast('That file is not a valid admin data file.'); }
+}
+
+/* ---------- design actions (shared by panel and live mode) ---------- */
+function adDeleteDesign(ci, i) {
+  const key = ci + ':' + i;
+  if (i >= 15) { if (SITE.extra[ci]) SITE.extra[ci][i - 15] = null; }
+  else if (!HIDSET.has(key)) SITE.hiddenDesigns.push(key);
+  adPersist();
+}
+function adDuplicateTo(ci, i, toCi) {
+  const d = gen(ci, i), doc = { w: d.w, h: d.h, bg: d.bg, bg2: d.bg2, g2: d.g2, bga: d.bga, els: d.els };
+  SITE.extra[toCi] = (SITE.extra[toCi] || []).concat([doc]); adPersist();
+  return 15 + SITE.extra[toCi].length - 1;
+}
+
+/* ---------- events ---------- */
+ADM.addEventListener('click', async ev => {
+  const t = ev.target;
+  const v = t.closest('[data-adv]'); if (v) { adShow(v.dataset.adv); return; }
+  const x = t.closest('[data-adx]');
+  if (x) { const k = x.dataset.adx; if (k === 'exit') adClose(); else if (k === 'apply') adApply(); else if (k === 'live') { adClose(); adLive(true); } return; }
+  const a = t.closest('[data-ad]'); if (!a) return; adAct(a);
+});
+ADMOD.addEventListener('click', ev => { const a = ev.target.closest('[data-ad]'); if (a) adAct(a); else if (ev.target === ADMOD) { if (AD.askRes) { AD.askRes(false); AD.askRes = null; } adModalClose(); } });
+async function adAct(a) {
+  const k = a.dataset.ad, ci = (a.dataset.ci === undefined || a.dataset.ci === '') ? null : +a.dataset.ci, i = a.dataset.i === undefined ? null : +a.dataset.i, g = a.dataset.g;
+  if (k === 'ask-yes' || k === 'ask-no') { const r = AD.askRes; AD.askRes = null; adModalClose(); if (r) r(k === 'ask-yes'); return; }
+  if (k === 'mclose') adModalClose();
+  else if (k === 'newcat') adCatForm(null);
+  else if (k === 'cedit') adCatForm(ci);
+  else if (k === 'cdup') adCatForm(ci, true);
+  else if (k === 'newdes') { AD.dci = Math.min(AD.dci, CATS.length - 1); adEdit(AD.dci, 0, 'new'); }
+  else if (k === 'cdes') { AD.dci = ci; adShow('designs'); }
+  else if (k === 'cmore') { AD.cmax += 120; adCatRows(); }
+  else if (k === 'cfsave') adCatSave(ci);
+  else if (k === 'ctog') {
+    const c = CATS[ci];
+    if (c.hidden) { SITE.hiddenCats = SITE.hiddenCats.filter(z => z !== ci); applyHidden(); adToast('Category restored.'); }
+    else { if (!await adAsk(`Delete “${esc(c[0])}” from the site? You can restore it from Trash.`, 'Delete')) return; if (!SITE.hiddenCats.includes(ci)) SITE.hiddenCats.push(ci); applyHidden(); adToast('Category deleted.'); }
+    adPersist(); adShow(AD.view);
+  }
+  else if (k === 'cforever') { if (!await adAsk('Delete this category for good? This cannot be undone.', 'Delete forever')) return; SITE.newCats[ci - NEWCAT_BASE].deleted = true; SITE.hiddenCats = SITE.hiddenCats.filter(z => z !== ci); applyHidden(); adPersist(); adShow('trash'); }
+  else if (k === 'bhide' || k === 'brestore' || k === 'bgroup' || k === 'bnone') adBulk(k);
+  else if (k === 'gadd') { const n = $a('#ad-newg').value.trim(); if (!n) return adToast('Type a group name first.'); if (GROUPS.includes(n)) return adToast('That group already exists.'); GROUPS.push(n); SITE.groups.push(n); adPersist(); adShow('groups'); }
+  else if (k === 'grename') adModal(`<h2>Rename group</h2><div class='ad-form'><label>New name<input id='gr-name' value='${esc(g)}'></label></div><div class='ad-btns'><button class='ad-btn pri' data-ad='grgo' data-g='${esc(g)}'>Rename</button><button class='ad-btn' data-ad='mclose'>Cancel</button></div>`);
+  else if (k === 'grgo') { const n = ADMOD.querySelector('#gr-name').value; adModalClose(); adGroupRename(g, n); }
+  else if (k === 'gcats') { AD.cg = g; AD.cq = ''; adShow('cats'); }
+  else if (k === 'gtog') { SITE.hiddenGroups = SITE.hiddenGroups.includes(g) ? SITE.hiddenGroups.filter(z => z !== g) : SITE.hiddenGroups.concat(g); applyHidden(); adPersist(); adShow(AD.view); }
+  else if (k === 'gdel') { SITE.groups = SITE.groups.filter(z => z !== g); GROUPS.splice(GROUPS.indexOf(g), 1); adPersist(); adShow('groups'); }
+  else if (k === 'dprev' || k === 'dnext') { AD.dci = (AD.dci + (k === 'dnext' ? 1 : -1) + CATS.length) % CATS.length; $a('#ad-dcat').value = String(AD.dci); adDesGrid(); }
+  else if (k === 'dedit') adEdit(AD.dci, i, 'edit');
+  else if (k === 'dnew') adEdit(AD.dci, 0, 'new');
+  else if (k === 'dcopy') adCopyDesign(AD.dci, i);
+  else if (k === 'cpgo') { const to = +ADMOD.querySelector('#cp-cat').value; adModalClose(); const ni = adDuplicateTo(ci, i, to); adToast(`Copied to “${CATS[to][0]}” as #${ni + 1}.`); if (to === AD.dci) adDesGrid(); }
+  else if (k === 'dtog') { const key = AD.dci + ':' + i; SITE.hiddenDesigns = HIDSET.has(key) ? SITE.hiddenDesigns.filter(z => z !== key) : SITE.hiddenDesigns.concat(key); adPersist(); adDesGrid(); }
+  else if (k === 'dreset') { delete SITE.designs[AD.dci + ':' + i]; adPersist(); adDesGrid(); adToast('Design reset to the original.'); }
+  else if (k === 'dremove') { if (!await adAsk('Delete this design for good? This cannot be undone.', 'Delete')) return; adDeleteDesign(AD.dci, i); adDesGrid(); }
+  else if (k === 'dhideall' || k === 'dshowall') { const keys = Array.from({ length: catN(AD.dci) }, (_, z) => AD.dci + ':' + z); SITE.hiddenDesigns = SITE.hiddenDesigns.filter(z => !keys.includes(z)).concat(k === 'dhideall' ? keys : []); adPersist(); adDesGrid(); }
+  else if (k === 'tdrestore') { const key = ci + ':' + i; SITE.hiddenDesigns = SITE.hiddenDesigns.filter(z => z !== key); adPersist(); adShow('trash'); }
+  else if (k === 'trestoreall') { SITE.hiddenDesigns = []; adPersist(); adShow('trash'); }
+  else if (k === 'featadd') { adFeatInit(); if (AD.feat.some(f => f.keep)) AD.feat = []; if (AD.feat.length >= 8) return adToast('You can feature up to 8 templates.'); AD.feat.push({ ci: 0, i: 0, l: 'Template' }); adFeatRender(); }
+  else if (k === 'featreset') { SITE.featured = null; AD.feat = null; adPersist(); adFeatRender(); adToast('Reset to the built-in templates.'); }
+  else if (k === 'featup') { [AD.feat[i - 1], AD.feat[i]] = [AD.feat[i], AD.feat[i - 1]]; adFeatRender(); }
+  else if (k === 'featdel') { AD.feat.splice(i, 1); adFeatRender(); }
+  else if (k === 'featsave') { adFeatInit(); SITE.featured = AD.feat.some(f => f.keep) || !AD.feat.length ? null : AD.feat.map(f => ({ ci: +f.ci, i: +f.i, l: f.l })); adPersist(); adToast('Saved. Press “Apply changes” to see it in the editor.'); }
+  else if (k === 'cardadd') { adCardsInit(); AD.cards.push({ ci: 0, l: 'New card' }); adCardsRender(); }
+  else if (k === 'cardreset') { SITE.cards = null; AD.cards = null; adPersist(); adCardsRender(); adToast('Size cards reset to default.'); }
+  else if (k === 'cardup' || k === 'carddn') { const j = i + (k === 'cardup' ? -1 : 1); [AD.cards[i], AD.cards[j]] = [AD.cards[j], AD.cards[i]]; adCardsRender(); }
+  else if (k === 'carddel') { AD.cards.splice(i, 1); adCardsRender(); }
+  else if (k === 'sitesave') {
+    ADM.querySelectorAll('[data-st]').forEach(el => { const val = el.value.trim(); if (val) SITE.settings[el.dataset.st] = val; else delete SITE.settings[el.dataset.st]; });
+    ADM.querySelectorAll('[data-stc]').forEach(el => { if (el.checked) SITE.settings[el.dataset.stc] = true; else delete SITE.settings[el.dataset.stc]; });
+    SITE.theme = $a('#th-on').checked ? { acc: $a('#th-acc').value, acc2: $a('#th-acc2').value } : {};
+    adCardsInit(); SITE.cards = AD.cards.length ? AD.cards.map(c => ({ ci: +c.ci, l: c.l })) : null;
+    adPersist(); adToast('Saved. Press “Apply changes” to see it on the site.');
+  }
+  else if (k === 'export') adDownload('frame-admin-data.json', JSON.stringify(adExport(), null, 2), 'application/json');
+  else if (k === 'discard') { if (await adAsk('Throw away the changes saved in this browser and use the published data?', 'Discard')) { try { localStorage.removeItem(SITE_KEY); } catch (e) {} adApply(); } }
+  else if (k === 'wipe') { if (await adAsk('Remove ALL admin changes, including the passcode? This cannot be undone.', 'Remove all')) { try { localStorage.setItem(SITE_KEY, '{}'); } catch (e) {} sessionStorage.removeItem('frame-admin-ok'); adApply(); } }
+  else if (k === 'lock') { sessionStorage.removeItem('frame-admin-ok'); const b = document.getElementById('adopen'); if (b) b.style.display = 'none'; document.getElementById('adm-pill').classList.remove('on'); adLive(false); adGate(); }
+  else if (k === 'passsave') {
+    const p0 = $a('#sp0').value, p1 = $a('#sp1').value, p2 = $a('#sp2').value;
+    if (await adHash(p0) !== SITE.pass) return adToast('Current passcode is wrong.');
+    if (p1.length < 4) return adToast('Use at least 4 characters.');
+    if (p1 !== p2) return adToast('The new passcodes do not match.');
+    SITE.pass = await adHash(p1); adPersist(); adToast('Passcode updated.'); ['sp0', 'sp1', 'sp2'].forEach(id => { $a('#' + id).value = ''; });
+  }
+}
+ADM.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'ad-cq') { AD.cq = t.value; AD.cmax = 120; adCatRows(); }
+  else if (t.id === 'ad-dq') {
+    const q = t.value.trim().toLowerCase(), m = CATS.findIndex((c, ci) => !adDeleted(ci) && (!q || c[0].toLowerCase().includes(q)));
+    if (m >= 0) { AD.dci = m; $a('#ad-dcat').value = String(m); adDesGrid(); }
+  }
+  else if (t.dataset.cardl !== undefined) AD.cards[+t.dataset.cardl].l = t.value;
+  else if (t.dataset.featl !== undefined) AD.feat[+t.dataset.featl].l = t.value;
+});
+ADM.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'ad-cg') { AD.cg = t.value; AD.cmax = 120; adCatRows(); }
+  else if (t.id === 'ad-chid') { AD.hid = t.checked; adCatRows(); }
+  else if (t.id === 'ad-dcat') { AD.dci = +t.value; adDesGrid(); }
+  else if (t.dataset.cb !== undefined) { const c = +t.dataset.cb; t.checked ? AD.sel.add(c) : AD.sel.delete(c); adBulkUI(); }
+  else if (t.dataset.cardc !== undefined) AD.cards[+t.dataset.cardc].ci = +t.value;
+  else if (t.dataset.featc !== undefined) { const f = AD.feat[+t.dataset.featc]; f.ci = +t.value; f.i = 0; adFeatRender(); }
+  else if (t.dataset.feati !== undefined) AD.feat[+t.dataset.feati].i = +t.value;
+  else if (t.id === 'ad-pubfile' && t.files[0]) adPublish(t.files[0]);
+  else if (t.id === 'ad-impfile' && t.files[0]) adImport(t.files[0]);
+});
+ADMOD.addEventListener('change', ev => { if (ev.target.id === 'cf-grp') ADMOD.querySelector('#cf-newg').hidden = ev.target.value !== '__new'; });
+
+/* ---------- admin mode on the live site (edit, copy, delete on every template) ---------- */
+const PILL = document.createElement('div'); PILL.id = 'adm-pill';
+PILL.innerHTML = `<span>Admin</span><button type='button' id='adm-toggle'>Admin mode: OFF</button><button type='button' id='adm-panel'>Open console</button>`;
+document.body.appendChild(PILL);
+function adLive(on) {
+  AD.live = !!on; document.body.classList.toggle('adm-on', AD.live);
+  document.getElementById('adm-toggle').textContent = 'Admin mode: ' + (AD.live ? 'ON' : 'OFF'); document.getElementById('adm-toggle').classList.toggle('on', AD.live);
+  if (AD.live) admDecorateAll();
+}
+function admDecorate(th) {
+  if (!th || th.querySelector('.adm-t') || th.dataset.c === undefined) return;
+  if (!th.closest('#tpgrid,#hdisc,#hcats,#tgrid')) return;
+  const t = document.createElement('div'); t.className = 'adm-t'; t.innerHTML = "<button data-am='edit'>Edit</button><button data-am='copy'>Copy</button><button data-am='del'>Delete</button>"; th.appendChild(t);
+}
+function admDecorateAll() { document.querySelectorAll('#tpgrid .th,#hdisc .th,#tgrid .th').forEach(admDecorate); }
+new MutationObserver(ms => { if (!AD.live) return; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('.th')) admDecorate(n); if (n.querySelectorAll) n.querySelectorAll('.th').forEach(admDecorate); })); }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('click', async e => {
+  const b = e.target.closest ? e.target.closest('.adm-t button') : null; if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const th = b.closest('.th'), ci = +th.dataset.c, i = +th.dataset.i, w = b.dataset.am;
+  if (w === 'edit') adEdit(ci, i, 'edit');
+  else if (w === 'copy') { const ni = adDuplicateTo(ci, i, ci); adToast(`Copied as #${ni + 1} in “${CATS[ci][0]}”. Press Apply in the console to see it.`); }
+  else if (w === 'del') {
+    if (!await adAsk(`Delete this design from “${esc(CATS[ci][0])}”?`, 'Delete')) return;
+    adDeleteDesign(ci, i); th.style.transition = 'opacity .3s,transform .3s'; th.style.opacity = '0'; th.style.transform = 'scale(.9)'; setTimeout(() => th.remove(), 320); adToast('Design deleted. You can restore it from Trash.');
+  }
+}, true);
+document.getElementById('adm-toggle').onclick = () => adLive(!AD.live);
+document.getElementById('adm-panel').onclick = () => adOpen();
+
+/* ---------- entry points ---------- */
+document.getElementById('adopen').onclick = () => adOpen();
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); adOpen(); } });
+window.addEventListener('hashchange', () => { if (location.hash === '#admin') adOpen(); });
+document.getElementById('hmain').insertAdjacentHTML('beforeend', "<div class='hfoot'>Frame &middot; <a href='#admin' id='adlink'>Admin</a></div>");
+document.getElementById('adlink').onclick = e => { e.preventDefault(); adOpen(); };
+
+/* ---------- apply saved settings to the live site ---------- */
+(function applySiteUI() {
+  const st = SITE.settings || {}, q = s => document.querySelector(s);
+  if (st.brand) {
+    document.title = st.brand + ' – Design Studio';
+    document.querySelectorAll('.hlogo,.logo,.tplogo').forEach(n => { const t = [...n.childNodes].reverse().find(x => x.nodeType === 3 && x.textContent.trim()); if (t) t.textContent = st.brand; });
+  }
+  if (st.tag && q('.htag')) q('.htag').textContent = st.tag;
+  if (st.heroTitle && q('#hh')) q('#hh').innerHTML = esc(st.heroTitle).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
+  if (st.heroSub && q('.hsubp')) q('.hsubp').textContent = st.heroSub;
+  if (st.searchPh && q('#hq')) q('#hq').placeholder = st.searchPh;
+  if (st.hideSizes && q('#hex')) q('#hex').closest('section').style.display = 'none';
+  if (st.hideBrowse && q('#hbrowse')) q('#hbrowse').style.display = 'none';
+  if (st.hideFloat && q('#hfloat')) q('#hfloat').style.display = 'none';
+  const css = [];
+  if (st.hideProjects) css.push('#hprojs{display:none!important}');
+  const th = SITE.theme || {};
+  if (th.acc || th.acc2) {
+    css.push(`:root:root{${th.acc ? '--acc:' + th.acc + ';' : ''}${th.acc2 ? '--acc2:' + th.acc2 + ';' : ''}}#hero{${th.acc ? '--hmk:' + th.acc + ';--htc:' + th.acc + ';--hlk:' + th.acc + ';' : ''}}.logo i,.hlogo i,.tplogo i,.ad-brand i{background:linear-gradient(135deg,${th.acc || '#2b6777'},${th.acc2 || '#52ab98'})!important}`);
+  }
+  if (css.length) { const s = document.createElement('style'); s.textContent = css.join('\n'); document.head.appendChild(s); }
+  /* featured templates in the editor */
+  if (SITE.featured && SITE.featured.length && typeof TPL !== 'undefined') {
+    TPL.length = 0;
+    SITE.featured.forEach(f => {
+      if (!CATS[f.ci]) return;
+      let d; try { d = gen(f.ci, f.i); } catch (e) { return; }
+      const acc = (d.els.find(e => e.fill && e.type !== 'img') || {}).fill || '#52ab98';
+      TPL.push([f.l || CATS[f.ci][0], `linear-gradient(135deg,${d.bg},${acc})`, () => gen(f.ci, f.i)]);
+    });
+    const box = document.getElementById('tpls');
+    if (box) box.innerHTML = TPL.map((t, i) => `<button class="tp fx" data-act="tpl" data-i="${i}" style="--fg:${t[1]}">${esc(t[0])}</button>`).join('');
+  }
+})();
+if (adAuthed()) adAuthUI();
+if (location.hash === '#admin') setTimeout(() => adOpen(), 80);
 
 </script>
 </body>
